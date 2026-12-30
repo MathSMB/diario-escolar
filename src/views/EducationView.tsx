@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useFamily } from '../context/FamilyContext';
+import { getWeekday } from '../utils/date';
 import {
   GraduationCap,
   BookOpen,
@@ -34,7 +35,10 @@ export const EducationView: React.FC = () => {
     activeChild,
   } = useFamily();
 
-  const [selectedDay, setSelectedDay] = useState<string>('Quinta');
+  const [selectedDay, setSelectedDay] = useState<string>(() => {
+    const today = getWeekday();
+    return today === 'Sábado' || today === 'Domingo' ? 'Segunda' : today;
+  });
   const [activeSection, setActiveSection] = useState<'grade' | 'boletim' | 'reunioes' | 'circulares'>('grade');
 
   // Schedule Modal State

@@ -155,12 +155,16 @@ export const MemoriesView: React.FC = () => {
                 {/* Polaroid Frame */}
                 <div className="p-3 bg-surface-subtle border border-border-linen rounded-2xl shadow-warm-sm">
                   <div className="aspect-[4/3] rounded-xl bg-gradient-to-br from-warm-peach-light via-canvas-sand to-calm-sage-light flex items-center justify-center border border-border-linen/80 relative overflow-hidden group">
-                    <div className="text-center p-4">
-                      <div className="w-10 h-10 rounded-full bg-surface/90 mx-auto flex items-center justify-center text-warm-terracotta shadow-warm-sm mb-2 group-hover:scale-110 transition-transform">
-                        <Camera className="w-5 h-5 stroke-[1.75]" />
+                    {mem.imageUrl ? (
+                      <img src={mem.imageUrl} alt={mem.title} className="absolute inset-0 w-full h-full object-cover" />
+                    ) : (
+                      <div className="text-center p-4">
+                        <div className="w-10 h-10 rounded-full bg-surface/90 mx-auto flex items-center justify-center text-warm-terracotta shadow-warm-sm mb-2 group-hover:scale-110 transition-transform">
+                          <Camera className="w-5 h-5 stroke-[1.75]" />
+                        </div>
+                        <span className="font-serif italic text-xs text-ink-muted">Foto do Momento</span>
                       </div>
-                      <span className="font-serif italic text-xs text-ink-muted">Foto do Momento</span>
-                    </div>
+                    )}
 
                     <span className="absolute top-2.5 right-2.5 badge-peach text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full shadow-sm">
                       #{mem.category}
@@ -186,9 +190,11 @@ export const MemoriesView: React.FC = () => {
                   <h3 className="font-serif text-base font-semibold text-ink leading-snug">
                     {mem.title}
                   </h3>
-                  <p className="font-serif italic text-xs text-ink-muted leading-relaxed mt-2">
-                    "{mem.narrative}"
-                  </p>
+                  {mem.narrative && (
+                    <p className="font-serif italic text-xs text-ink-muted leading-relaxed mt-2">
+                      "{mem.narrative}"
+                    </p>
+                  )}
                 </div>
               </div>
 

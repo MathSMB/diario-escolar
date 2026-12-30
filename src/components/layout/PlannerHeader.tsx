@@ -12,6 +12,7 @@ import {
   Shield,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { formatLongDate } from '../../utils/date';
 import { UserProfileModal } from '../auth/UserProfileModal';
 import { DataExportModal } from '../modules/DataExportModal';
 import { AdminDashboardModal } from '../admin/AdminDashboardModal';
@@ -65,7 +66,7 @@ export const PlannerHeader: React.FC<Props> = ({ onOpenSOS, activeChildName }) =
               </div>
               <p className="text-xs sm:text-sm text-ink-muted font-sans flex items-center gap-2 mt-0.5 whitespace-nowrap">
                 <Calendar className="w-3.5 h-3.5 text-calm-sage shrink-0" />
-                <span>Quinta-feira, 19 de Setembro</span>
+                <span>{formatLongDate()}</span>
                 <span className="text-ink-light">•</span>
                 <span className="italic font-serif text-warm-terracotta">
                   {activeChildName === 'Família Unificada' ? 'Visão Geral do Lar' : `Rotina de ${activeChildName}`}

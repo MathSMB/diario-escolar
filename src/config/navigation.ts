@@ -1,4 +1,5 @@
 import {
+  Archive,
   Home,
   CalendarDays,
   GraduationCap,
@@ -36,36 +37,32 @@ export const NAV_AREAS: NavArea[] = [
     pages: [{ id: 'today', label: 'Hoje', icon: Home }],
   },
   {
+    id: 'school',
+    label: 'Escola',
+    tooltip: 'Aulas, Mochila, Notas & Recados',
+    icon: GraduationCap,
+    pages: [{ id: 'education', label: 'Escola', icon: GraduationCap }],
+  },
+  {
     id: 'routine',
     label: 'Rotina',
-    tooltip: 'Escola, Atividades & Tarefas',
+    tooltip: 'Tarefas & Atividades',
     icon: CalendarDays,
     pages: [
-      { id: 'education', label: 'Escola', icon: GraduationCap },
-      { id: 'activities', label: 'Atividades', icon: Activity },
       { id: 'productivity', label: 'Tarefas', icon: CheckSquare },
+      { id: 'activities', label: 'Atividades', icon: Activity },
     ],
   },
   {
-    id: 'health',
-    label: 'Saúde',
-    tooltip: 'Doses, Receitas & Vacinas',
-    icon: HeartPulse,
-    pages: [{ id: 'health', label: 'Saúde', icon: HeartPulse }],
-  },
-  {
-    id: 'memories',
-    label: 'Memórias',
-    tooltip: 'Álbum, Artes & Conquistas',
-    icon: Sparkles,
-    pages: [{ id: 'memories', label: 'Memórias', icon: Sparkles }],
-  },
-  {
-    id: 'documents',
-    label: 'Cofre',
-    tooltip: 'Documentos & Contratos Seguros',
-    icon: FolderLock,
-    pages: [{ id: 'documents', label: 'Cofre', icon: FolderLock }],
+    id: 'lookup',
+    label: 'Consultar',
+    tooltip: 'Saúde, Memórias & Cofre',
+    icon: Archive,
+    pages: [
+      { id: 'health', label: 'Saúde', icon: HeartPulse },
+      { id: 'memories', label: 'Memórias', icon: Sparkles },
+      { id: 'documents', label: 'Cofre', icon: FolderLock },
+    ],
   },
 ];
 

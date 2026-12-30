@@ -1,13 +1,15 @@
 import React from 'react';
+import { Camera } from 'lucide-react';
 import { TabType } from '../../types';
 import { NAV_AREAS, getAreaOf } from '../../config/navigation';
 
 interface Props {
   activeTab: TabType;
   onSelectTab: (tab: TabType) => void;
+  onRegisterMoment: () => void;
 }
 
-export const PlannerNavbar: React.FC<Props> = ({ activeTab, onSelectTab }) => {
+export const PlannerNavbar: React.FC<Props> = ({ activeTab, onSelectTab, onRegisterMoment }) => {
   const activeArea = getAreaOf(activeTab);
 
   return (
@@ -39,6 +41,15 @@ export const PlannerNavbar: React.FC<Props> = ({ activeTab, onSelectTab }) => {
             </button>
           );
         })}
+
+        <button
+          type="button"
+          onClick={onRegisterMoment}
+          className="flex items-center gap-1.5 ml-1 sm:ml-2 px-3.5 py-2 rounded-2xl bg-warm-terracotta hover:bg-warm-terracotta-dark text-white text-xs lg:text-sm font-sans font-semibold shadow-warm-sm transition-colors shrink-0"
+        >
+          <Camera className="w-4 h-4" />
+          <span>Registrar momento</span>
+        </button>
       </div>
     </nav>
   );

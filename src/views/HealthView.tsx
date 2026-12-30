@@ -24,6 +24,7 @@ import {
   Share2,
   ShieldCheck,
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { AttachPrescriptionModal } from '../components/modules/AttachPrescriptionModal';
 import { AddMedicationModal } from '../components/modules/AddMedicationModal';
 import { PrescriptionViewerModal } from '../components/modules/PrescriptionViewerModal';
@@ -50,7 +51,7 @@ export const HealthView: React.FC = () => {
     deletePrescription,
   } = useFamily();
 
-  const [activeTab, setActiveTab] = useState<'farmacia' | 'vacinas' | 'consultas' | 'curva'>('farmacia');
+  const [activeTab, setActiveTab] = useState<'receitas' | 'farmacia' | 'vacinas' | 'consultas' | 'curva'>('receitas');
 
   // Modals state
   const [showAttachPrescriptionModal, setShowAttachPrescriptionModal] = useState(false);
@@ -70,6 +71,9 @@ export const HealthView: React.FC = () => {
   const [newDoc, setNewDoc] = useState('');
   const [newDiag, setNewDiag] = useState('');
   const [newAppDate, setNewAppDate] = useState('');
+
+  const { user } = useAuth();
+  const caregiver = user ? `${user.name.split(' ')[0]} (${user.role})` : 'Responsável';
 
   const childName = activeChild ? activeChild.name : 'Família Unificada';
 
@@ -186,6 +190,16 @@ export const HealthView: React.FC = () => {
 
         {/* Section Tabs */}
         <div className="flex items-center p-1 bg-canvas-sand rounded-2xl border border-border-linen text-xs font-medium self-start md:self-auto max-w-full overflow-x-auto">
+          <button
+            onClick={() => setActiveTab('receitas')}
+            className={`px-3.5 py-2 rounded-xl transition-all duration-200 ${
+              activeTab === 'receitas'
+                ? 'bg-surface text-ink font-semibold shadow-warm-sm border border-border-linen'
+                : 'text-ink-muted hover:text-ink'
+            }`}
+          >
+            Receitas
+          </button>
           <button
             onClick={() => setActiveTab('farmacia')}
             className={`px-3.5 py-2 rounded-xl transition-all duration-200 ${
@@ -405,7 +419,7 @@ export const HealthView: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => {
-                          logMedicationDose(med.id, 'Mamãe (Mariana)');
+                          logMedicationDose(med.id, caregiver);
                           triggerToast(`Dose de ${med.name} registrada com sucesso!`);
                         }}
                         className="btn-terracotta text-xs py-1.5 px-3.5 flex items-center gap-1.5 shadow-warm-sm"
@@ -495,8 +509,13 @@ export const HealthView: React.FC = () => {
             </div>
           </div>
 
-          {/* Section 3: Receitas Médicas & Prescrições Digitais (New Area) */}
-          <div className="space-y-4 pt-2">
+        </div>
+      )}
+
+      {/* Receitas Médicas & Prescrições Digitais */}
+      {activeTab === 'receitas' && (
+        <div className="space-y-8">
+          <div className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-border-linen">
               <div className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded-xl bg-calm-sage-light text-calm-sage-dark flex items-center justify-center border border-calm-sage/30">
@@ -536,7 +555,7 @@ export const HealthView: React.FC = () => {
                         <span className="text-[10px] font-semibold text-ink-muted bg-canvas-sand px-2 py-0.5 rounded-full border border-border-linen">
                           {presc.date}
                         </span>
-                        <h5 className="font-serif text-sm font-semibold text-ink mt-1 line-clamp-1">
+                        <h5 className="font-serif text-sm font-semibold text-ink mt-1 leading-snug">
                           {presc.title}
                         </h5>
                         <p className="text-[11px] text-ink-muted truncate">

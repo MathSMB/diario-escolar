@@ -7,7 +7,7 @@ interface Props {
   onSelectTab: (tab: TabType) => void;
 }
 
-/** Alterna entre as telas de uma mesma área (ex.: Rotina → Escola, Atividades, Tarefas). */
+/** Alterna entre as telas de uma mesma área (ex.: Consultar → Saúde, Memórias, Cofre). */
 export const AreaSubNav: React.FC<Props> = ({ activeTab, onSelectTab }) => {
   const area = getAreaOf(activeTab);
   if (area.pages.length < 2) return null;

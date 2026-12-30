@@ -14,6 +14,7 @@ import { ProductivityView } from './views/ProductivityView';
 import { MemoriesView } from './views/MemoriesView';
 import { DocumentsVaultView } from './views/DocumentsVaultView';
 import { EmergencySOSModal } from './components/modules/EmergencySOSModal';
+import { QuickMomentModal } from './components/modules/QuickMomentModal';
 import { LandingReceptionView } from './components/landing/LandingReceptionView';
 import { AuthPortal } from './components/auth/AuthPortal';
 import { AdminDashboardModal } from './components/admin/AdminDashboardModal';
@@ -26,6 +27,7 @@ const AppContent: React.FC = () => {
   
   const [activeTab, setActiveTab] = useState<TabType>('today');
   const [isSOSOpen, setIsSOSOpen] = useState<boolean>(false);
+  const [isMomentOpen, setIsMomentOpen] = useState<boolean>(false);
   const [viewMode, setViewMode] = useState<'landing' | 'auth'>('landing');
   const [authInitialMode, setAuthInitialMode] = useState<'login' | 'register'>('login');
   const [isAdminOpen, setIsAdminOpen] = useState<boolean>(false);
@@ -85,7 +87,7 @@ const AppContent: React.FC = () => {
       />
 
       {/* Desktop Navigation Bar (Sticky Top) */}
-      <PlannerNavbar activeTab={activeTab} onSelectTab={setActiveTab} />
+      <PlannerNavbar activeTab={activeTab} onSelectTab={setActiveTab} onRegisterMoment={() => setIsMomentOpen(true)} />
 
       {/* Main Container */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-5 sm:py-8 space-y-5 sm:space-y-7">
@@ -100,13 +102,14 @@ const AppContent: React.FC = () => {
           </section>
         )}
 
-        {/* Telas da área atual (ex.: Rotina → Escola, Atividades, Tarefas) */}
+        {/* Telas da área atual (ex.: Consultar → Saúde, Memórias, Cofre) */}
         <AreaSubNav activeTab={activeTab} onSelectTab={setActiveTab} />
 
         {/* Dynamic Views Rendering */}
         <section className="transition-all duration-300">
           {activeTab === 'today' && (
             <TodayView
+              onRegisterMoment={() => setIsMomentOpen(true)}
               onNavigateTab={(tab) => setActiveTab(tab)}
             />
           )}
@@ -121,7 +124,7 @@ const AppContent: React.FC = () => {
       </main>
 
       {/* Mobile Ergonomic Bottom Tab Bar (Thumb Zone) */}
-      <BottomTabBar activeTab={activeTab} onSelectTab={setActiveTab} />
+      <BottomTabBar activeTab={activeTab} onSelectTab={setActiveTab} onRegisterMoment={() => setIsMomentOpen(true)} />
 
       {/* Universal Emergency SOS Modal (1-Click) */}
       <EmergencySOSModal
@@ -129,6 +132,9 @@ const AppContent: React.FC = () => {
         onClose={() => setIsSOSOpen(false)}
         childName={activeChildName}
       />
+
+      {/* Registro rápido de momento, disponível em qualquer tela */}
+      <QuickMomentModal isOpen={isMomentOpen} onClose={() => setIsMomentOpen(false)} />
 
       {/* Planner Footer */}
       <footer className="w-full bg-surface-subtle border-t border-border-linen py-8 mt-12 transition-colors">
