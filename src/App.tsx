@@ -4,6 +4,7 @@ import { FamilyProvider, useFamily } from './context/FamilyContext';
 import { PlannerHeader } from './components/layout/PlannerHeader';
 import { PlannerNavbar } from './components/layout/PlannerNavbar';
 import { BottomTabBar } from './components/layout/BottomTabBar';
+import { AreaSubNav } from './components/layout/AreaSubNav';
 import { ChildContextSelector } from './components/layout/ChildContextSelector';
 import { TodayView } from './views/TodayView';
 import { EducationView } from './views/EducationView';
@@ -99,11 +100,13 @@ const AppContent: React.FC = () => {
           </section>
         )}
 
+        {/* Telas da área atual (ex.: Rotina → Escola, Atividades, Tarefas) */}
+        <AreaSubNav activeTab={activeTab} onSelectTab={setActiveTab} />
+
         {/* Dynamic Views Rendering */}
         <section className="transition-all duration-300">
           {activeTab === 'today' && (
             <TodayView
-              onOpenSOS={() => setIsSOSOpen(true)}
               onNavigateTab={(tab) => setActiveTab(tab)}
             />
           )}

@@ -11,7 +11,7 @@ import {
   Star,
   Sparkles,
   ArrowRight,
-  ShieldAlert,
+  ChevronDown,
   MapPin,
   Bookmark,
   Camera,
@@ -27,12 +27,13 @@ import { TabType, Child } from '../types';
 import { ChildProfileModal } from '../components/modules/ChildProfileModal';
 import { FamilyManagerModal } from '../components/modules/FamilyManagerModal';
 
+type TodayPanel = 'agenda' | 'remedio' | 'autonomia' | 'mochila';
+
 interface Props {
-  onOpenSOS: () => void;
   onNavigateTab?: (tab: TabType) => void;
 }
 
-export const TodayView: React.FC<Props> = ({ onOpenSOS, onNavigateTab }) => {
+export const TodayView: React.FC<Props> = ({ onNavigateTab }) => {
   const {
     activeChild,
     selectedChildId,
@@ -50,6 +51,10 @@ export const TodayView: React.FC<Props> = ({ onOpenSOS, onNavigateTab }) => {
     toggleTask,
     logMedicationDose,
   } = useFamily();
+
+  // Painel aberto abaixo dos números do dia
+  const [panel, setPanel] = useState<TodayPanel>('agenda');
+  const [showShortcuts, setShowShortcuts] = useState(false);
 
   // Modal States
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -103,11 +108,58 @@ export const TodayView: React.FC<Props> = ({ onOpenSOS, onNavigateTab }) => {
     }
   };
 
+  const panelRing = (id: TodayPanel) =>
+    panel === id ? 'border-border-peach ring-1 ring-warm-terracotta/30' : '';
+
   const navigate = (tab: TabType) => {
     if (onNavigateTab) {
       onNavigateTab(tab);
     }
   };
+
+  // Cartão da dose, usado na linha do tempo e no painel de remédio
+  const medicationCard = activeMed && (
+    <div className="p-4 rounded-2xl bg-warm-peach-light/60 border border-warm-peach shadow-warm-sm flex flex-col justify-between">
+      <div>
+        <div className="flex items-center justify-between text-xs text-ink-muted mb-1">
+          <span className="font-bold text-warm-terracotta-dark font-mono">
+            Próxima Dose: {activeMed.nextDoseTime}
+          </span>
+          <span className="badge-peach text-[10px] px-2 py-0.2 rounded-full font-medium">
+            Farmácia
+          </span>
+        </div>
+        <h4 className="font-serif text-sm font-semibold text-ink">
+          {activeMed.name}
+        </h4>
+        <p className="text-xs text-ink-muted mt-0.5">
+          Dose: <strong>{activeMed.dosage}</strong> (8 em 8h)
+        </p>
+      </div>
+
+      <button
+        onClick={handleQuickDose}
+        disabled={justLoggedDose}
+        className={`mt-3 w-full py-2 px-3 rounded-xl font-sans text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-sm ${
+          justLoggedDose
+            ? 'bg-calm-sage text-white'
+            : 'bg-warm-terracotta hover:bg-warm-terracotta-dark text-white hover:scale-[1.02]'
+        }`}
+      >
+        {justLoggedDose ? (
+          <>
+            <Check className="w-3.5 h-3.5" />
+            <span>Dose Registrada!</span>
+          </>
+        ) : (
+          <>
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Registrar Dose Tomada (1 Toque)</span>
+          </>
+        )}
+      </button>
+    </div>
+  );
 
   return (
     <div className="space-y-6 sm:space-y-7">
@@ -117,9 +169,9 @@ export const TodayView: React.FC<Props> = ({ onOpenSOS, onNavigateTab }) => {
         {/* Top Decorative Line */}
         <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-warm-terracotta via-warm-peach to-calm-sage" />
 
-        {/* Top Bar: Module Badge, Date, SOS Button & Gerenciar Família Button */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
+        {/* Top Bar: Module Badge, Date & Gerenciar Família Button */}
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-[10px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-full bg-warm-peach text-warm-terracotta-dark">
               Visão Hoje • Hub Central
             </span>
@@ -133,16 +185,6 @@ export const TodayView: React.FC<Props> = ({ onOpenSOS, onNavigateTab }) => {
           </div>
 
           <div className="flex items-center gap-2 self-start sm:self-auto">
-            {/* Quick SOS Trigger */}
-            <button
-              type="button"
-              onClick={onOpenSOS}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-2xl bg-warm-peach-light hover:bg-warm-peach text-warm-terracotta-dark border border-warm-peach font-sans text-xs sm:text-sm font-semibold transition-all duration-300 shadow-warm-sm hover:scale-[1.02]"
-            >
-              <ShieldAlert className="w-4 h-4 text-warm-terracotta" />
-              <span>Ficha SOS de {activeChild ? activeChild.name : 'Família'}</span>
-            </button>
-
             {/* Gerenciar Família Button */}
             <button
               type="button"
@@ -304,8 +346,10 @@ export const TodayView: React.FC<Props> = ({ onOpenSOS, onNavigateTab }) => {
       {/* 2. Executive Stat Pills Bar (O Dia em Números) */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <button
-          onClick={() => navigate('education')}
-          className="p-3.5 rounded-2xl bg-surface border border-border-linen hover:border-calm-slate shadow-warm-sm flex items-center gap-3 transition-all text-left group"
+          type="button"
+          aria-pressed={panel === 'agenda'}
+          onClick={() => setPanel('agenda')}
+          className={`p-3.5 rounded-2xl bg-surface border border-border-linen hover:border-calm-slate shadow-warm-sm flex items-center gap-3 transition-all text-left group ${panelRing('agenda')}`}
         >
           <div className="w-10 h-10 rounded-xl bg-calm-slate-light text-calm-slate-dark flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
             <GraduationCap className="w-5 h-5" />
@@ -319,8 +363,10 @@ export const TodayView: React.FC<Props> = ({ onOpenSOS, onNavigateTab }) => {
         </button>
 
         <button
-          onClick={() => navigate('health')}
-          className="p-3.5 rounded-2xl bg-surface border border-border-linen hover:border-warm-peach shadow-warm-sm flex items-center gap-3 transition-all text-left group"
+          type="button"
+          aria-pressed={panel === 'remedio'}
+          onClick={() => setPanel('remedio')}
+          className={`p-3.5 rounded-2xl bg-surface border border-border-linen hover:border-warm-peach shadow-warm-sm flex items-center gap-3 transition-all text-left group ${panelRing('remedio')}`}
         >
           <div className="w-10 h-10 rounded-xl bg-warm-peach-light text-warm-terracotta flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
             <Pill className="w-5 h-5" />
@@ -334,8 +380,10 @@ export const TodayView: React.FC<Props> = ({ onOpenSOS, onNavigateTab }) => {
         </button>
 
         <button
-          onClick={() => navigate('productivity')}
-          className="p-3.5 rounded-2xl bg-surface border border-border-linen hover:border-calm-sage shadow-warm-sm flex items-center gap-3 transition-all text-left group"
+          type="button"
+          aria-pressed={panel === 'autonomia'}
+          onClick={() => setPanel('autonomia')}
+          className={`p-3.5 rounded-2xl bg-surface border border-border-linen hover:border-calm-sage shadow-warm-sm flex items-center gap-3 transition-all text-left group ${panelRing('autonomia')}`}
         >
           <div className="w-10 h-10 rounded-xl bg-calm-sage-light text-calm-sage-dark flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
             <CheckSquare className="w-5 h-5" />
@@ -348,7 +396,11 @@ export const TodayView: React.FC<Props> = ({ onOpenSOS, onNavigateTab }) => {
           </div>
         </button>
 
-        <div className="p-3.5 rounded-2xl bg-surface border border-border-linen shadow-warm-sm flex items-center gap-3">
+        <button
+          type="button"
+          aria-pressed={panel === 'mochila'}
+          onClick={() => setPanel('mochila')}
+          className={`p-3.5 rounded-2xl bg-surface border border-border-linen hover:border-calm-sage shadow-warm-sm flex items-center gap-3 transition-all text-left group ${panelRing('mochila')}`}>
           <div className="w-10 h-10 rounded-xl bg-canvas-sand text-ink-muted flex items-center justify-center shrink-0">
             <Backpack className="w-5 h-5 text-calm-sage" />
           </div>
@@ -358,165 +410,103 @@ export const TodayView: React.FC<Props> = ({ onOpenSOS, onNavigateTab }) => {
               {readyMaterialsCount}/{todayMaterials.length} Prontos
             </span>
           </div>
-        </div>
+        </button>
       </div>
 
-      {/* 3. Foco do Momento & Próximas Horas (Timeline Concentrada) */}
-      <div className="planner-card p-6 border-border-peach/50 bg-gradient-to-br from-surface via-surface to-canvas-sand/40">
-        <div className="flex items-center justify-between pb-3 border-b border-border-linen mb-4">
-          <div className="flex items-center gap-2">
-            <Clock className="w-4 h-4 text-warm-terracotta" />
-            <h3 className="font-serif text-lg font-semibold text-ink">
-              Linha do Tempo de Hoje (Próximas Horas)
-            </h3>
-          </div>
-          <span className="text-xs font-serif italic text-warm-terracotta">
-            Ordem cronológica do dia
-          </span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-          {/* Item 1: Próxima Aula */}
-          <div className="p-4 rounded-2xl bg-surface border border-border-linen shadow-warm-sm flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between text-xs text-ink-muted mb-1">
-                <span className="font-bold text-ink font-mono">08:00 - 08:50</span>
-                <span className="badge-slate text-[10px] px-2 py-0.2 rounded-full font-medium">
-                  Sala 14B
-                </span>
-              </div>
-              <h4 className="font-serif text-sm font-semibold text-ink">
-                Matemática Lúdica & Geometria
-              </h4>
-              <p className="text-xs text-ink-muted flex items-center gap-1 mt-1">
-                <MapPin className="w-3 h-3 text-calm-slate" /> Profª. Camila Rodrigues
-              </p>
-            </div>
-            <span className="text-[10px] text-calm-sage-dark font-medium mt-3 block">
-              ✓ Caderno e estojo na mochila
-            </span>
-          </div>
-
-          {/* Item 2: Aula das Cores */}
-          <div className="p-4 rounded-2xl bg-surface border border-border-linen shadow-warm-sm flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between text-xs text-ink-muted mb-1">
-                <span className="font-bold text-ink font-mono">10:30 - 11:45</span>
-                <span className="badge-peach text-[10px] px-2 py-0.2 rounded-full font-medium">
-                  Ateliê
-                </span>
-              </div>
-              <h4 className="font-serif text-sm font-semibold text-ink">
-                Educação Artística em Aquarela
-              </h4>
-              <p className="text-xs text-ink-muted flex items-center gap-1 mt-1">
-                <MapPin className="w-3 h-3 text-warm-terracotta" /> Ateliê das Cores
-              </p>
-            </div>
-            <span className="text-[10px] text-warm-terracotta-dark font-medium mt-3 block">
-              ⚠️ Levar avental impermeável
-            </span>
-          </div>
-
-          {/* Item 3: Remédio com Ação Rápida */}
-          {activeMed && (
-            <div className="p-4 rounded-2xl bg-warm-peach-light/60 border border-warm-peach shadow-warm-sm flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between text-xs text-ink-muted mb-1">
-                  <span className="font-bold text-warm-terracotta-dark font-mono">
-                    Próxima Dose: {activeMed.nextDoseTime}
-                  </span>
-                  <span className="badge-peach text-[10px] px-2 py-0.2 rounded-full font-medium">
-                    Farmácia
-                  </span>
-                </div>
-                <h4 className="font-serif text-sm font-semibold text-ink">
-                  {activeMed.name}
-                </h4>
-                <p className="text-xs text-ink-muted mt-0.5">
-                  Dose: <strong>{activeMed.dosage}</strong> (8 em 8h)
-                </p>
-              </div>
-
-              <button
-                onClick={handleQuickDose}
-                disabled={justLoggedDose}
-                className={`mt-3 w-full py-2 px-3 rounded-xl font-sans text-xs font-semibold flex items-center justify-center gap-1.5 transition-all shadow-sm ${
-                  justLoggedDose
-                    ? 'bg-calm-sage text-white'
-                    : 'bg-warm-terracotta hover:bg-warm-terracotta-dark text-white hover:scale-[1.02]'
-                }`}
-              >
-                {justLoggedDose ? (
-                  <>
-                    <Check className="w-3.5 h-3.5" />
-                    <span>Dose Registrada!</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>Registrar Dose Tomada (1 Toque)</span>
-                  </>
-                )}
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* 4. Action Grid: Checklist da Mochila & Tarefas de Autonomia */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-7 items-start">
-        
-        {/* Checklist da Mochila */}
-        <div className="planner-card p-6">
+      {/* 3. Painel selecionado: Agenda do dia */}
+      {panel === 'agenda' && (
+        <div className="planner-card p-6 border-border-peach/50 bg-gradient-to-br from-surface via-surface to-canvas-sand/40">
           <div className="flex items-center justify-between pb-3 border-b border-border-linen mb-4">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-canvas-sand text-calm-sage-dark flex items-center justify-center border border-border-linen">
-                <Backpack className="w-4 h-4 text-calm-sage" />
-              </div>
-              <div>
-                <h4 className="font-serif text-base font-semibold text-ink">
-                  Mochila de Hoje ({readyMaterialsCount}/{todayMaterials.length})
-                </h4>
-                <p className="text-[11px] text-ink-muted">Itens necessários para as aulas de quinta</p>
-              </div>
+            <div className="flex items-center gap-2">
+              <Clock className="w-4 h-4 text-warm-terracotta" />
+              <h3 className="font-serif text-lg font-semibold text-ink">
+                Linha do Tempo de Hoje (Próximas Horas)
+              </h3>
             </div>
-
             <button
+              type="button"
               onClick={() => navigate('education')}
-              className="text-xs text-warm-terracotta font-serif italic hover:underline flex items-center gap-1"
+              className="text-xs text-warm-terracotta font-serif italic hover:underline flex items-center gap-1 shrink-0"
             >
               <span>Ver grade</span>
               <ArrowRight className="w-3 h-3" />
             </button>
           </div>
 
-          <div className="space-y-2">
-            {todayMaterials.map((mat) => (
-              <button
-                key={mat.id}
-                onClick={() => toggleScheduleMaterial(mat.scheduleId, mat.id)}
-                className={`w-full flex items-center gap-3 p-3 rounded-xl text-left transition-all border ${
-                  mat.checked
-                    ? 'bg-calm-sage-light/50 border-calm-sage/30 text-ink-muted line-through'
-                    : 'bg-surface hover:bg-canvas-sand border-border-linen text-ink'
-                }`}
-              >
-                {mat.checked ? (
-                  <CheckCircle2 className="w-4 h-4 text-calm-sage shrink-0" />
-                ) : (
-                  <Circle className="w-4 h-4 text-border-linen shrink-0" />
-                )}
-                <div>
-                  <span className="text-xs font-sans font-medium block">{mat.name}</span>
-                  <span className="text-[10px] text-ink-light block">{mat.subject}</span>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            {/* Item 1: Próxima Aula */}
+            <div className="p-4 rounded-2xl bg-surface border border-border-linen shadow-warm-sm flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between text-xs text-ink-muted mb-1">
+                  <span className="font-bold text-ink font-mono">08:00 - 08:50</span>
+                  <span className="badge-slate text-[10px] px-2 py-0.2 rounded-full font-medium">
+                    Sala 14B
+                  </span>
                 </div>
-              </button>
-            ))}
+                <h4 className="font-serif text-sm font-semibold text-ink">
+                  Matemática Lúdica & Geometria
+                </h4>
+                <p className="text-xs text-ink-muted flex items-center gap-1 mt-1">
+                  <MapPin className="w-3 h-3 text-calm-slate" /> Profª. Camila Rodrigues
+                </p>
+              </div>
+              <span className="text-[10px] text-calm-sage-dark font-medium mt-3 block">
+                ✓ Caderno e estojo na mochila
+              </span>
+            </div>
+
+            {/* Item 2: Aula das Cores */}
+            <div className="p-4 rounded-2xl bg-surface border border-border-linen shadow-warm-sm flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between text-xs text-ink-muted mb-1">
+                  <span className="font-bold text-ink font-mono">10:30 - 11:45</span>
+                  <span className="badge-peach text-[10px] px-2 py-0.2 rounded-full font-medium">
+                    Ateliê
+                  </span>
+                </div>
+                <h4 className="font-serif text-sm font-semibold text-ink">
+                  Educação Artística em Aquarela
+                </h4>
+                <p className="text-xs text-ink-muted flex items-center gap-1 mt-1">
+                  <MapPin className="w-3 h-3 text-warm-terracotta" /> Ateliê das Cores
+                </p>
+              </div>
+              <span className="text-[10px] text-warm-terracotta-dark font-medium mt-3 block">
+                ⚠️ Levar avental impermeável
+              </span>
+            </div>
+
+            {/* Item 3: Remédio com Ação Rápida */}
+            {medicationCard}
           </div>
         </div>
+      )}
 
-        {/* Tarefas de Autonomia da Criança */}
+      {/* Painel selecionado: Remédio */}
+      {panel === 'remedio' && (
+        <div className="planner-card p-6">
+          <div className="flex items-center justify-between pb-3 border-b border-border-linen mb-4">
+            <div className="flex items-center gap-2">
+              <Pill className="w-4 h-4 text-warm-terracotta" />
+              <h3 className="font-serif text-lg font-semibold text-ink">Remédio Ativo</h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('health')}
+              className="text-xs text-warm-terracotta font-serif italic hover:underline flex items-center gap-1 shrink-0"
+            >
+              <span>Ver saúde</span>
+              <ArrowRight className="w-3 h-3" />
+            </button>
+          </div>
+          {medicationCard || (
+            <p className="text-xs text-ink-muted">Nenhum remédio ativo no momento.</p>
+          )}
+        </div>
+      )}
+
+      {/* Painel selecionado: Autonomia */}
+      {panel === 'autonomia' && (
         <div className="planner-card p-6">
           <div className="flex items-center justify-between pb-3 border-b border-border-linen mb-4">
             <div className="flex items-center gap-2.5">
@@ -580,96 +570,163 @@ export const TodayView: React.FC<Props> = ({ onOpenSOS, onNavigateTab }) => {
             ))}
           </div>
         </div>
+      )}
 
-      </div>
-
-      {/* 5. Smart Quick Hub (Atalhos Limpos com Espaçamento Amplo) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
-        {/* Quick Note Card */}
-        {latestNote && (
-          <div
-            onClick={() => navigate('productivity')}
-            className="planner-card p-5 sm:p-6 cursor-pointer hover:border-border-peach transition-all group flex flex-col justify-between min-h-[210px] overflow-hidden"
-          >
-            <div>
-              <div className="flex items-center justify-between gap-2 text-xs text-ink-muted mb-2.5">
-                <span className="badge-peach text-[10px] font-semibold px-2.5 py-0.5 rounded-full shrink-0">
-                  {latestNote.tags[0]}
-                </span>
-                <span className="text-[11px] text-ink-light truncate text-right">
-                  {latestNote.createdAt}
-                </span>
+      {/* Painel selecionado: Mochila */}
+      {panel === 'mochila' && (
+        <div className="planner-card p-6">
+          <div className="flex items-center justify-between pb-3 border-b border-border-linen mb-4">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-canvas-sand text-calm-sage-dark flex items-center justify-center border border-border-linen">
+                <Backpack className="w-4 h-4 text-calm-sage" />
               </div>
-              <h5 className="font-serif text-sm font-semibold text-ink group-hover:text-warm-terracotta transition-colors leading-snug line-clamp-2">
-                {latestNote.title}
-              </h5>
-              <p className="text-xs text-ink-muted mt-2 line-clamp-2 font-sans leading-relaxed">
-                {latestNote.content}
-              </p>
-            </div>
-            <div className="pt-3 mt-3 border-t border-border-linen/70 flex items-center gap-1.5 text-xs font-serif italic text-warm-terracotta font-medium">
-              <Bookmark className="w-3.5 h-3.5 shrink-0" />
-              <span className="group-hover:translate-x-1 transition-transform">Abrir bloco de notas →</span>
-            </div>
-          </div>
-        )}
-
-        {/* Quick Memory Polaroid */}
-        {latestMemory && (
-          <div
-            onClick={() => navigate('memories')}
-            className="planner-card p-5 sm:p-6 cursor-pointer hover:border-border-peach transition-all group flex flex-col justify-between min-h-[210px] overflow-hidden"
-          >
-            <div>
-              <div className="flex items-center justify-between gap-2 text-xs text-ink-muted mb-2.5">
-                <span className="badge-sage text-[10px] font-semibold px-2.5 py-0.5 rounded-full shrink-0">
-                  #{latestMemory.category}
-                </span>
-                <span className="text-[11px] text-ink-light truncate text-right">
-                  {latestMemory.date}
-                </span>
+              <div>
+                <h4 className="font-serif text-base font-semibold text-ink">
+                  Mochila de Hoje ({readyMaterialsCount}/{todayMaterials.length})
+                </h4>
+                <p className="text-[11px] text-ink-muted">Itens necessários para as aulas de quinta</p>
               </div>
-              <h5 className="font-serif text-sm font-semibold text-ink group-hover:text-warm-terracotta transition-colors leading-snug line-clamp-2">
-                {latestMemory.title}
-              </h5>
-              <p className="text-xs text-ink-muted mt-2 line-clamp-2 font-serif italic leading-relaxed">
-                "{latestMemory.narrative}"
-              </p>
             </div>
-            <div className="pt-3 mt-3 border-t border-border-linen/70 flex items-center gap-1.5 text-xs font-serif italic text-warm-terracotta font-medium">
-              <Camera className="w-3.5 h-3.5 shrink-0" />
-              <span className="group-hover:translate-x-1 transition-transform">Ver álbum de memórias →</span>
-            </div>
-          </div>
-        )}
 
-        {/* Quick Documents Vault */}
-        <div
-          onClick={() => navigate('documents')}
-          className="planner-card p-5 sm:p-6 cursor-pointer hover:border-border-peach transition-all group flex flex-col justify-between min-h-[210px] overflow-hidden"
-        >
-          <div>
-            <div className="flex items-center justify-between gap-2 text-xs text-ink-muted mb-2.5">
-              <span className="badge-slate text-[10px] font-semibold px-2.5 py-0.5 rounded-full shrink-0">
-                Cofre Seguro
-              </span>
-              <span className="text-[11px] text-ink-light truncate text-right">
-                Criptografado
-              </span>
-            </div>
-            <h5 className="font-serif text-sm font-semibold text-ink group-hover:text-warm-terracotta transition-colors leading-snug">
-              Documentos & Exames
-            </h5>
-            <p className="text-xs text-ink-muted mt-2 line-clamp-2 font-sans leading-relaxed">
-              Certidões, carteira de vacinas carimbada e contratos escolares.
-            </p>
+            <button
+              onClick={() => navigate('education')}
+              className="text-xs text-warm-terracotta font-serif italic hover:underline flex items-center gap-1"
+            >
+              <span>Ver grade</span>
+              <ArrowRight className="w-3 h-3" />
+            </button>
           </div>
-          <div className="pt-3 mt-3 border-t border-border-linen/70 flex items-center gap-1.5 text-xs font-serif italic text-warm-terracotta font-medium">
-            <FolderLock className="w-3.5 h-3.5 shrink-0" />
-            <span className="group-hover:translate-x-1 transition-transform">Acessar cofre familiar →</span>
+
+          <div className="space-y-2">
+            {todayMaterials.map((mat) => (
+              <button
+                key={mat.id}
+                onClick={() => toggleScheduleMaterial(mat.scheduleId, mat.id)}
+                className={`w-full flex items-center gap-3 p-3 rounded-xl text-left transition-all border ${
+                  mat.checked
+                    ? 'bg-calm-sage-light/50 border-calm-sage/30 text-ink-muted line-through'
+                    : 'bg-surface hover:bg-canvas-sand border-border-linen text-ink'
+                }`}
+              >
+                {mat.checked ? (
+                  <CheckCircle2 className="w-4 h-4 text-calm-sage shrink-0" />
+                ) : (
+                  <Circle className="w-4 h-4 text-border-linen shrink-0" />
+                )}
+                <div>
+                  <span className="text-xs font-sans font-medium block">{mat.name}</span>
+                  <span className="text-[10px] text-ink-light block">{mat.subject}</span>
+                </div>
+              </button>
+            ))}
           </div>
         </div>
-      </div>
+      )}
+
+      {/* 4. Atalhos da casa: recado, memória e cofre */}
+      <button
+        type="button"
+        aria-expanded={showShortcuts}
+        onClick={() => setShowShortcuts((open) => !open)}
+        className="w-full flex items-center justify-between p-3.5 rounded-2xl bg-surface border border-border-linen hover:border-border-peach shadow-warm-sm transition-all text-left"
+      >
+        <span className="flex items-center gap-2.5 text-sm font-serif font-semibold text-ink">
+          <Bookmark className="w-4 h-4 text-warm-terracotta" />
+          Último recado, memória e cofre
+        </span>
+        <ChevronDown
+          className={`w-4 h-4 text-ink-muted transition-transform duration-200 ${showShortcuts ? 'rotate-180' : ''}`}
+        />
+      </button>
+
+      {showShortcuts && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5">
+          {/* Quick Note Card */}
+          {latestNote && (
+            <div
+              onClick={() => navigate('productivity')}
+              className="planner-card p-5 sm:p-6 cursor-pointer hover:border-border-peach transition-all group flex flex-col justify-between min-h-[210px] overflow-hidden"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2 text-xs text-ink-muted mb-2.5">
+                  <span className="badge-peach text-[10px] font-semibold px-2.5 py-0.5 rounded-full shrink-0">
+                    {latestNote.tags[0]}
+                  </span>
+                  <span className="text-[11px] text-ink-light truncate text-right">
+                    {latestNote.createdAt}
+                  </span>
+                </div>
+                <h5 className="font-serif text-sm font-semibold text-ink group-hover:text-warm-terracotta transition-colors leading-snug line-clamp-2">
+                  {latestNote.title}
+                </h5>
+                <p className="text-xs text-ink-muted mt-2 line-clamp-2 font-sans leading-relaxed">
+                  {latestNote.content}
+                </p>
+              </div>
+              <div className="pt-3 mt-3 border-t border-border-linen/70 flex items-center gap-1.5 text-xs font-serif italic text-warm-terracotta font-medium">
+                <Bookmark className="w-3.5 h-3.5 shrink-0" />
+                <span className="group-hover:translate-x-1 transition-transform">Abrir bloco de notas →</span>
+              </div>
+            </div>
+          )}
+
+          {/* Quick Memory Polaroid */}
+          {latestMemory && (
+            <div
+              onClick={() => navigate('memories')}
+              className="planner-card p-5 sm:p-6 cursor-pointer hover:border-border-peach transition-all group flex flex-col justify-between min-h-[210px] overflow-hidden"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2 text-xs text-ink-muted mb-2.5">
+                  <span className="badge-sage text-[10px] font-semibold px-2.5 py-0.5 rounded-full shrink-0">
+                    #{latestMemory.category}
+                  </span>
+                  <span className="text-[11px] text-ink-light truncate text-right">
+                    {latestMemory.date}
+                  </span>
+                </div>
+                <h5 className="font-serif text-sm font-semibold text-ink group-hover:text-warm-terracotta transition-colors leading-snug line-clamp-2">
+                  {latestMemory.title}
+                </h5>
+                <p className="text-xs text-ink-muted mt-2 line-clamp-2 font-serif italic leading-relaxed">
+                  "{latestMemory.narrative}"
+                </p>
+              </div>
+              <div className="pt-3 mt-3 border-t border-border-linen/70 flex items-center gap-1.5 text-xs font-serif italic text-warm-terracotta font-medium">
+                <Camera className="w-3.5 h-3.5 shrink-0" />
+                <span className="group-hover:translate-x-1 transition-transform">Ver álbum de memórias →</span>
+              </div>
+            </div>
+          )}
+
+          {/* Quick Documents Vault */}
+          <div
+            onClick={() => navigate('documents')}
+            className="planner-card p-5 sm:p-6 cursor-pointer hover:border-border-peach transition-all group flex flex-col justify-between min-h-[210px] overflow-hidden"
+          >
+            <div>
+              <div className="flex items-center justify-between gap-2 text-xs text-ink-muted mb-2.5">
+                <span className="badge-slate text-[10px] font-semibold px-2.5 py-0.5 rounded-full shrink-0">
+                  Cofre Seguro
+                </span>
+                <span className="text-[11px] text-ink-light truncate text-right">
+                  Criptografado
+                </span>
+              </div>
+              <h5 className="font-serif text-sm font-semibold text-ink group-hover:text-warm-terracotta transition-colors leading-snug">
+                Documentos & Exames
+              </h5>
+              <p className="text-xs text-ink-muted mt-2 line-clamp-2 font-sans leading-relaxed">
+                Certidões, carteira de vacinas carimbada e contratos escolares.
+              </p>
+            </div>
+            <div className="pt-3 mt-3 border-t border-border-linen/70 flex items-center gap-1.5 text-xs font-serif italic text-warm-terracotta font-medium">
+              <FolderLock className="w-3.5 h-3.5 shrink-0" />
+              <span className="group-hover:translate-x-1 transition-transform">Acessar cofre familiar →</span>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Child Profile Modal (Criar / Editar) */}
       <ChildProfileModal

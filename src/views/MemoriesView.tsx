@@ -102,7 +102,7 @@ export const MemoriesView: React.FC = () => {
         </div>
 
         {/* Section Tabs & Add button */}
-        <div className="flex items-center gap-3 self-start md:self-auto">
+        <div className="flex flex-wrap md:flex-nowrap items-center gap-3 self-start md:self-auto">
           <div className="flex items-center p-1 bg-canvas-sand rounded-2xl border border-border-linen text-xs font-medium">
             <button
               onClick={() => setActiveSection('feed')}

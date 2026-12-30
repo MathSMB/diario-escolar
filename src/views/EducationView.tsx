@@ -216,7 +216,7 @@ export const EducationView: React.FC = () => {
         </div>
 
         {/* Section Tabs Switcher */}
-        <div className="flex items-center p-1 bg-canvas-sand rounded-2xl border border-border-linen text-xs font-medium self-start md:self-auto overflow-x-auto">
+        <div className="flex items-center p-1 bg-canvas-sand rounded-2xl border border-border-linen text-xs font-medium self-start md:self-auto max-w-full overflow-x-auto">
           <button
             onClick={() => setActiveSection('grade')}
             className={`px-3.5 py-2 rounded-xl transition-all duration-200 ${
