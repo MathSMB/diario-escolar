@@ -114,39 +114,7 @@ function loadOrSeed<T>(key: string, seed: T): T {
   try {
     const item = localStorage.getItem(STORAGE_PREFIX + key);
     if (!item) return seed;
-    const parsed = JSON.parse(item);
-    // Se a base salva for anterior à adição dos novos filhos (Laura e Lucas), atualiza com a nova semente
-    if (key === 'children' && Array.isArray(parsed) && parsed.length < INITIAL_CHILDREN.length) {
-      return seed;
-    }
-    if (key === 'schedules' && Array.isArray(parsed) && parsed.length < INITIAL_SCHEDULE.length) {
-      return seed;
-    }
-    if (key === 'medications' && Array.isArray(parsed) && parsed.length < INITIAL_MEDICATIONS.length) {
-      return seed;
-    }
-    if (key === 'vaccines' && Array.isArray(parsed) && parsed.length < INITIAL_VACCINES.length) {
-      return seed;
-    }
-    if (key === 'growth_records' && Array.isArray(parsed) && parsed.length < INITIAL_GROWTH.length) {
-      return seed;
-    }
-    if (key === 'prescriptions' && Array.isArray(parsed) && parsed.length < INITIAL_PRESCRIPTIONS.length) {
-      return seed;
-    }
-    if (key === 'activities' && Array.isArray(parsed) && parsed.length < INITIAL_ACTIVITIES.length) {
-      return seed;
-    }
-    if (key === 'assessments' && Array.isArray(parsed) && parsed.length < INITIAL_ASSESSMENTS.length) {
-      return seed;
-    }
-    if (key === 'memories' && Array.isArray(parsed) && parsed.length < INITIAL_MEMORIES.length) {
-      return seed;
-    }
-    if (key === 'documents' && Array.isArray(parsed) && parsed.length < INITIAL_DOCUMENTS.length) {
-      return seed;
-    }
-    return parsed;
+    return JSON.parse(item);
   } catch {
     return seed;
   }
@@ -258,6 +226,30 @@ export const FamilyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   useEffect(() => {
     localStorage.setItem(STORAGE_PREFIX + 'documents', JSON.stringify(documents));
   }, [documents]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_PREFIX + 'assessments', JSON.stringify(assessments));
+  }, [assessments]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_PREFIX + 'activities', JSON.stringify(activities));
+  }, [activities]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_PREFIX + 'social_events', JSON.stringify(socialEvents));
+  }, [socialEvents]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_PREFIX + 'vaccines', JSON.stringify(vaccines));
+  }, [vaccines]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_PREFIX + 'appointments', JSON.stringify(appointments));
+  }, [appointments]);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_PREFIX + 'artworks', JSON.stringify(artworks));
+  }, [artworks]);
 
   const activeChild = childrenList.find((c) => c.id === selectedChildId);
 

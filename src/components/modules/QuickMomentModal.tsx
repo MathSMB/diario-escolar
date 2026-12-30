@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Camera, X } from 'lucide-react';
+import { Camera, Image as ImageIcon, X } from 'lucide-react';
 import { useFamily } from '../../context/FamilyContext';
 import { MemoryMoment } from '../../types';
 import { fitsInStorage, shrinkPhoto } from '../../utils/photo';
@@ -108,11 +108,27 @@ export const QuickMomentModal: React.FC<Props> = ({ isOpen, onClose }) => {
             </button>
           </div>
         ) : (
-          <label className="flex flex-col items-center justify-center gap-2 h-28 rounded-2xl border border-dashed border-warm-peach bg-warm-peach/20 hover:bg-warm-peach/40 text-warm-terracotta-dark cursor-pointer transition-all">
-            <Camera className="w-6 h-6 text-warm-terracotta" />
-            <span className="text-xs font-semibold">Tirar ou escolher foto (opcional)</span>
-            <input type="file" accept="image/*" onChange={handlePhoto} className="sr-only" />
-          </label>
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { label: 'Tirar foto', icon: Camera, camera: true },
+              { label: 'Escolher foto', icon: ImageIcon, camera: false },
+            ].map(({ label, icon: Icon, camera }) => (
+              <label
+                key={label}
+                className="flex flex-col items-center justify-center gap-2 h-24 rounded-2xl border border-dashed border-warm-peach bg-warm-peach/20 hover:bg-warm-peach/40 text-warm-terracotta-dark cursor-pointer transition-all"
+              >
+                <Icon className="w-6 h-6 text-warm-terracotta" />
+                <span className="text-xs font-semibold">{label}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  capture={camera ? 'environment' : undefined}
+                  onChange={handlePhoto}
+                  className="sr-only"
+                />
+              </label>
+            ))}
+          </div>
         )}
 
         <input

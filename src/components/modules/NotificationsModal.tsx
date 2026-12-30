@@ -9,6 +9,7 @@ import {
   Clock,
   Trash2,
 } from 'lucide-react';
+import { ReminderSettings } from './ReminderSettings';
 
 interface Props {
   isOpen: boolean;
@@ -67,10 +68,11 @@ const INITIAL_NOTIFICATIONS: NotificationItem[] = [
 ];
 
 export const NotificationsModal: React.FC<Props> = ({ isOpen, onClose }) => {
-  if (!isOpen) return null;
-
+  const [view, setView] = useState<'list' | 'settings'>('list');
   const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
   const [filter, setFilter] = useState<'all' | 'saude' | 'escola' | 'familia'>('all');
+
+  if (!isOpen) return null;
 
   const unreadCount = notifications.filter((n) => !n.isRead).length;
 
@@ -143,118 +145,153 @@ export const NotificationsModal: React.FC<Props> = ({ isOpen, onClose }) => {
           </button>
         </div>
 
-        {/* Filter Pills */}
-        <div className="px-6 py-2.5 bg-surface border-b border-border-linen/80 flex items-center justify-between gap-2 overflow-x-auto shrink-0">
-          <div className="flex items-center gap-1.5 text-xs">
-            <button
-              type="button"
-              onClick={() => setFilter('all')}
-              className={`px-3 py-1 rounded-xl font-medium transition-all ${
-                filter === 'all'
-                  ? 'bg-warm-peach text-warm-terracotta-dark font-semibold'
-                  : 'bg-canvas-sand text-ink-muted hover:text-ink'
-              }`}
-            >
-              Todas ({notifications.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilter('saude')}
-              className={`px-3 py-1 rounded-xl font-medium transition-all ${
-                filter === 'saude'
-                  ? 'bg-warm-peach text-warm-terracotta-dark font-semibold'
-                  : 'bg-canvas-sand text-ink-muted hover:text-ink'
-              }`}
-            >
-              Saúde ({notifications.filter((n) => n.category === 'saude').length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setFilter('escola')}
-              className={`px-3 py-1 rounded-xl font-medium transition-all ${
-                filter === 'escola'
-                  ? 'bg-warm-peach text-warm-terracotta-dark font-semibold'
-                  : 'bg-canvas-sand text-ink-muted hover:text-ink'
-              }`}
-            >
-              Escola ({notifications.filter((n) => n.category === 'escola').length})
-            </button>
-          </div>
-
-          {unreadCount > 0 && (
-            <button
-              type="button"
-              onClick={handleMarkAllAsRead}
-              className="text-[11px] font-sans text-warm-terracotta hover:underline shrink-0"
-            >
-              Marcar lidas
-            </button>
-          )}
-        </div>
-
-        {/* Notification List */}
-        <div className="p-4 sm:p-6 space-y-3 overflow-y-auto flex-1">
-          {filteredNotifications.length === 0 ? (
-            <div className="text-center py-10 space-y-2">
-              <CheckCircle2 className="w-10 h-10 text-warm-sage mx-auto" />
-              <p className="font-serif text-sm font-semibold text-ink">Nenhum lembrete pendente</p>
-              <p className="text-xs text-ink-muted">Tudo em perfeita harmonia na rotina da família!</p>
-            </div>
-          ) : (
-            filteredNotifications.map((item) => (
-              <div
-                key={item.id}
-                onClick={() => handleToggleRead(item.id)}
-                className={`p-4 rounded-2xl border transition-all cursor-pointer relative ${
-                  item.isRead
-                    ? 'bg-canvas-sand/30 border-border-linen/70 opacity-75'
-                    : 'bg-surface border-border-peach shadow-warm-sm hover:border-warm-terracotta'
+        {/* Avisos recebidos ou configuração */}
+        <div className="px-6 pt-3 shrink-0">
+          <div className="flex items-center p-1 bg-canvas-sand rounded-2xl border border-border-linen text-xs font-medium">
+            {(['list', 'settings'] as const).map((item) => (
+              <button
+                key={item}
+                type="button"
+                aria-pressed={view === item}
+                onClick={() => setView(item)}
+                className={`flex-1 px-3 py-2 rounded-xl transition-all duration-200 ${
+                  view === item
+                    ? 'bg-surface text-ink font-semibold shadow-warm-sm border border-border-linen'
+                    : 'text-ink-muted hover:text-ink border border-transparent'
                 }`}
               >
-                {!item.isRead && (
-                  <span className="w-2 h-2 rounded-full bg-warm-terracotta absolute top-4 right-4" />
-                )}
-
-                <div className="flex items-start gap-3">
-                  <div className="p-2 rounded-xl bg-canvas-sand border border-border-linen shrink-0 mt-0.5">
-                    {getCategoryIcon(item.category)}
-                  </div>
-
-                  <div className="flex-1 min-w-0 pr-3 space-y-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-serif text-sm font-bold text-ink">
-                        {item.title}
-                      </span>
-                      <span className="px-2 py-0.2 rounded-full text-[10px] font-medium bg-canvas-sand border border-border-linen text-ink-muted">
-                        {item.childName}
-                      </span>
-                    </div>
-
-                    <p className="text-xs text-ink-muted leading-relaxed">
-                      {item.description}
-                    </p>
-
-                    <div className="flex items-center gap-1 text-[11px] text-warm-terracotta font-medium pt-0.5">
-                      <Clock className="w-3 h-3" />
-                      <span>{item.timeText}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))
-          )}
+                {item === 'list' ? 'Avisos' : 'Configurar avisos'}
+              </button>
+            ))}
+          </div>
         </div>
+
+        {view === 'settings' && (
+          <div className="p-4 sm:p-6 overflow-y-auto flex-1">
+            <ReminderSettings />
+          </div>
+        )}
+
+        {/* Filter Pills */}
+        {view === 'list' && (
+          <>
+            <div className="px-6 py-2.5 bg-surface border-b border-border-linen/80 flex items-center justify-between gap-2 overflow-x-auto shrink-0">
+              <div className="flex items-center gap-1.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setFilter('all')}
+                  className={`px-3 py-1 rounded-xl font-medium transition-all ${
+                    filter === 'all'
+                      ? 'bg-warm-peach text-warm-terracotta-dark font-semibold'
+                      : 'bg-canvas-sand text-ink-muted hover:text-ink'
+                  }`}
+                >
+                  Todas ({notifications.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFilter('saude')}
+                  className={`px-3 py-1 rounded-xl font-medium transition-all ${
+                    filter === 'saude'
+                      ? 'bg-warm-peach text-warm-terracotta-dark font-semibold'
+                      : 'bg-canvas-sand text-ink-muted hover:text-ink'
+                  }`}
+                >
+                  Saúde ({notifications.filter((n) => n.category === 'saude').length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFilter('escola')}
+                  className={`px-3 py-1 rounded-xl font-medium transition-all ${
+                    filter === 'escola'
+                      ? 'bg-warm-peach text-warm-terracotta-dark font-semibold'
+                      : 'bg-canvas-sand text-ink-muted hover:text-ink'
+                  }`}
+                >
+                  Escola ({notifications.filter((n) => n.category === 'escola').length})
+                </button>
+              </div>
+
+              {unreadCount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleMarkAllAsRead}
+                  className="text-[11px] font-sans text-warm-terracotta hover:underline shrink-0"
+                >
+                  Marcar lidas
+                </button>
+              )}
+            </div>
+
+            {/* Notification List */}
+            <div className="p-4 sm:p-6 space-y-3 overflow-y-auto flex-1">
+              {filteredNotifications.length === 0 ? (
+                <div className="text-center py-10 space-y-2">
+                  <CheckCircle2 className="w-10 h-10 text-warm-sage mx-auto" />
+                  <p className="font-serif text-sm font-semibold text-ink">Nenhum lembrete pendente</p>
+                  <p className="text-xs text-ink-muted">Tudo em perfeita harmonia na rotina da família!</p>
+                </div>
+              ) : (
+                filteredNotifications.map((item) => (
+                  <div
+                    key={item.id}
+                    onClick={() => handleToggleRead(item.id)}
+                    className={`p-4 rounded-2xl border transition-all cursor-pointer relative ${
+                      item.isRead
+                        ? 'bg-canvas-sand/30 border-border-linen/70 opacity-75'
+                        : 'bg-surface border-border-peach shadow-warm-sm hover:border-warm-terracotta'
+                    }`}
+                  >
+                    {!item.isRead && (
+                      <span className="w-2 h-2 rounded-full bg-warm-terracotta absolute top-4 right-4" />
+                    )}
+
+                    <div className="flex items-start gap-3">
+                      <div className="p-2 rounded-xl bg-canvas-sand border border-border-linen shrink-0 mt-0.5">
+                        {getCategoryIcon(item.category)}
+                      </div>
+
+                      <div className="flex-1 min-w-0 pr-3 space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-serif text-sm font-bold text-ink">
+                            {item.title}
+                          </span>
+                          <span className="px-2 py-0.2 rounded-full text-[10px] font-medium bg-canvas-sand border border-border-linen text-ink-muted">
+                            {item.childName}
+                          </span>
+                        </div>
+
+                        <p className="text-xs text-ink-muted leading-relaxed">
+                          {item.description}
+                        </p>
+
+                        <div className="flex items-center gap-1 text-[11px] text-warm-terracotta font-medium pt-0.5">
+                          <Clock className="w-3 h-3" />
+                          <span>{item.timeText}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </>
+        )}
 
         {/* Footer */}
         <div className="px-6 py-3 border-t border-border-linen flex items-center justify-between bg-canvas-sand/40 shrink-0">
-          <button
-            type="button"
-            onClick={handleClearAll}
-            className="flex items-center gap-1.5 text-xs text-ink-light hover:text-red-600 transition-colors"
-          >
-            <Trash2 className="w-3.5 h-3.5" />
-            <span>Limpar Histórico</span>
-          </button>
+          {view === 'list' ? (
+            <button
+              type="button"
+              onClick={handleClearAll}
+              className="flex items-center gap-1.5 text-xs text-ink-light hover:text-red-600 transition-colors"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Limpar Histórico</span>
+            </button>
+          ) : (
+            <span className="text-xs text-ink-light">Salvo automaticamente</span>
+          )}
 
           <button
             type="button"

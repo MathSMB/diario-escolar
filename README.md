@@ -239,6 +239,19 @@ diario-escolar/
 
 ---
 
+## 📱 Aplicativo Android
+
+O aplicativo usa o mesmo código da versão web, empacotado com o Capacitor. É preciso ter o Android SDK 36 e o Java 21.
+
+```bash
+npm run android                          # compila a web e copia para a pasta android/
+cd android && ./gradlew assembleDebug    # gera app/build/outputs/apk/debug/app-debug.apk
+```
+
+Os avisos são agendados no próprio celular para os próximos 30 dias e renovados sempre que o aplicativo é aberto.
+
+---
+
 ## 🔒 Segurança & Privacidade
 
 - **Client-Side First:** Todos os dados inseridos são armazenados no `localStorage` do navegador do usuário.

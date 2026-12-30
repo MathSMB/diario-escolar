@@ -184,7 +184,7 @@ export const EducationView: React.FC = () => {
       subject: newSubj,
       title: newTitle,
       type: newType,
-      date: newDate,
+      date: newDate.split('-').reverse().join('/'),
       weight: Number(newWeight),
       status: 'Agendado',
     });
@@ -879,8 +879,7 @@ export const EducationView: React.FC = () => {
                     Data:
                   </label>
                   <input
-                    type="text"
-                    placeholder="Ex: 28 de Setembro"
+                    type="date"
                     value={newDate}
                     onChange={(e) => setNewDate(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-canvas-sand border border-border-linen text-sm text-ink focus:outline-none focus:border-warm-terracotta"

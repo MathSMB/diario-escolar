@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { FamilyProvider, useFamily } from './context/FamilyContext';
+import { ReminderProvider } from './context/ReminderContext';
 import { PlannerHeader } from './components/layout/PlannerHeader';
 import { PlannerNavbar } from './components/layout/PlannerNavbar';
 import { BottomTabBar } from './components/layout/BottomTabBar';
@@ -162,7 +163,9 @@ export const App: React.FC = () => {
   return (
     <AuthProvider>
       <FamilyProvider>
-        <AppContent />
+        <ReminderProvider>
+          <AppContent />
+        </ReminderProvider>
       </FamilyProvider>
     </AuthProvider>
   );
