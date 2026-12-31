@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useFamily } from '../context/FamilyContext';
+import { getWeekday, isoToBr } from '../utils/date';
 import {
   GraduationCap,
   BookOpen,
@@ -31,10 +32,14 @@ export const EducationView: React.FC = () => {
     deleteScheduleItem,
     addAssessment,
     selectedChildId,
+    targetChildId,
     activeChild,
   } = useFamily();
 
-  const [selectedDay, setSelectedDay] = useState<string>('Quinta');
+  const [selectedDay, setSelectedDay] = useState<string>(() => {
+    const today = getWeekday();
+    return today === 'Sábado' || today === 'Domingo' ? 'Segunda' : today;
+  });
   const [activeSection, setActiveSection] = useState<'grade' | 'boletim' | 'reunioes' | 'circulares'>('grade');
 
   // Schedule Modal State
@@ -143,7 +148,7 @@ export const EducationView: React.FC = () => {
     if (editingScheduleId) {
       updateScheduleItem({
         id: editingScheduleId,
-        childId: selectedChildId === 'all' ? 'helena' : selectedChildId,
+        childId: targetChildId,
         dayOfWeek: schedDay,
         subject: schedSubject,
         startTime: schedStartTime,
@@ -156,7 +161,7 @@ export const EducationView: React.FC = () => {
       });
     } else {
       addScheduleItem({
-        childId: selectedChildId === 'all' ? 'helena' : selectedChildId,
+        childId: targetChildId,
         dayOfWeek: schedDay,
         subject: schedSubject,
         startTime: schedStartTime,
@@ -176,11 +181,11 @@ export const EducationView: React.FC = () => {
     e.preventDefault();
     if (!newSubj || !newTitle || !newDate) return;
     addAssessment({
-      childId: selectedChildId === 'all' ? 'helena' : selectedChildId,
+      childId: targetChildId,
       subject: newSubj,
       title: newTitle,
       type: newType,
-      date: newDate,
+      date: isoToBr(newDate),
       weight: Number(newWeight),
       status: 'Agendado',
     });
@@ -195,19 +200,19 @@ export const EducationView: React.FC = () => {
   return (
     <div className="space-y-6 sm:space-y-8">
       {/* Module Header */}
-      <div className="p-6 sm:p-7 rounded-3xl bg-surface border border-border-linen shadow-warm-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="p-6 sm:p-7 rounded-3xl bg-surface border border-border-linen shadow-warm-md flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-calm-slate-light text-calm-slate-dark flex items-center justify-center border border-calm-slate/30 shadow-sm">
+          <div className="w-12 h-12 shrink-0 rounded-2xl bg-calm-slate-light text-calm-slate-dark flex items-center justify-center border border-calm-slate/30 shadow-sm">
             <GraduationCap className="w-6 h-6 stroke-[1.75]" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-full bg-calm-slate-light text-calm-slate-dark">
-                Módulo A • Educação & Rotina Escolar
+              <span className="text-[10px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-full whitespace-nowrap bg-calm-slate-light text-calm-slate-dark">
+                <span className="hidden sm:inline">Módulo A • </span>Educação & Rotina Escolar
               </span>
             </div>
-            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-ink mt-1">
-              Desenvolvimento Pedagógico • {childName}
+            <h2 className="font-serif text-xl sm:text-3xl font-semibold text-ink mt-1">
+              Desenvolvimento Pedagógico <span className="whitespace-nowrap">• {childName}</span>
             </h2>
             <p className="text-xs sm:text-sm text-ink-muted">
               Grade semanal de aulas, materiais de mochila, boletim e diário de reuniões com a escola.
@@ -216,7 +221,7 @@ export const EducationView: React.FC = () => {
         </div>
 
         {/* Section Tabs Switcher */}
-        <div className="flex items-center p-1 bg-canvas-sand rounded-2xl border border-border-linen text-xs font-medium self-start md:self-auto overflow-x-auto">
+        <div className="segmented flex items-center p-1 bg-canvas-sand rounded-2xl border border-border-linen text-xs font-medium self-start xl:self-auto">
           <button
             onClick={() => setActiveSection('grade')}
             className={`px-3.5 py-2 rounded-xl transition-all duration-200 ${
@@ -265,8 +270,8 @@ export const EducationView: React.FC = () => {
         <div className="space-y-6">
           {/* Day of Week Selector Pills & Add Class Button */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0">
-              <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider px-2 shrink-0">
+            <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-1 sm:pb-0">
+              <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider px-2 hidden sm:block shrink-0">
                 Dia da Semana:
               </span>
               {daysOfWeek.map((day) => (
@@ -298,7 +303,7 @@ export const EducationView: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Class Timeline (2 cols) */}
             <div className="lg:col-span-2 space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                 <h3 className="font-serif text-lg font-semibold text-ink flex items-center gap-2">
                   <Clock className="w-4 h-4 text-warm-terracotta" />
                   <span>Horários de Aula • {selectedDay}-feira</span>
@@ -380,7 +385,7 @@ export const EducationView: React.FC = () => {
             <div className="planner-card p-6">
               <div className="flex items-center justify-between pb-3 border-b border-border-linen mb-4">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-calm-sage-light text-calm-sage-dark flex items-center justify-center">
+                  <div className="w-8 h-8 shrink-0 rounded-xl bg-calm-sage-light text-calm-sage-dark flex items-center justify-center">
                     <Backpack className="w-4 h-4" />
                   </div>
                   <div>
@@ -431,7 +436,7 @@ export const EducationView: React.FC = () => {
       {/* Section 2: Boletim & Avaliações */}
       {activeSection === 'boletim' && (
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <h3 className="font-serif text-lg font-semibold text-ink flex items-center gap-2">
               <Award className="w-5 h-5 text-warm-terracotta" />
               <span>Notas, Provas & Trabalhos Acadêmicos</span>
@@ -450,7 +455,7 @@ export const EducationView: React.FC = () => {
             {filteredAssessments.map((ass) => (
               <div key={ass.id} className="planner-card p-5 flex flex-col justify-between">
                 <div>
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-2">
                     <span className="badge-slate text-[10px] font-semibold px-2.5 py-0.5 rounded-full">
                       {ass.subject}
                     </span>
@@ -505,7 +510,7 @@ export const EducationView: React.FC = () => {
           <div className="space-y-4">
             {filteredMeetings.map((meet) => (
               <div key={meet.id} className="planner-card p-6 space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-border-linen">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pb-3 border-b border-border-linen">
                   <div>
                     <span className="text-xs text-ink-muted">{meet.date}</span>
                     <h4 className="font-serif text-lg font-semibold text-ink mt-0.5">
@@ -605,7 +610,7 @@ export const EducationView: React.FC = () => {
           >
             <div className="flex items-center justify-between pb-3 border-b border-border-linen mb-5">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-warm-peach-light text-warm-terracotta flex items-center justify-center">
+                <div className="w-9 h-9 shrink-0 rounded-xl bg-warm-peach-light text-warm-terracotta flex items-center justify-center">
                   <Clock className="w-5 h-5" />
                 </div>
                 <div>
@@ -618,7 +623,7 @@ export const EducationView: React.FC = () => {
 
               <button
                 onClick={() => setShowScheduleModal(false)}
-                className="w-8 h-8 rounded-full bg-canvas-sand flex items-center justify-center text-ink-muted hover:text-ink transition-colors"
+                className="w-8 h-8 shrink-0 rounded-full bg-canvas-sand flex items-center justify-center text-ink-muted hover:text-ink transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -751,7 +756,7 @@ export const EducationView: React.FC = () => {
                         handleAddMaterialItem();
                       }
                     }}
-                    className="flex-1 px-3 py-2 rounded-xl bg-surface border border-border-linen text-xs text-ink focus:outline-none focus:border-warm-terracotta"
+                    className="flex-1 min-w-0 px-3 py-2 rounded-xl bg-surface border border-border-linen text-xs text-ink focus:outline-none focus:border-warm-terracotta"
                   />
                   <button
                     type="button"
@@ -807,7 +812,7 @@ export const EducationView: React.FC = () => {
       {/* Modal: Lançar Nova Avaliação */}
       {showNewAssessmentModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/30 backdrop-blur-sm">
-          <div className="w-full max-w-lg bg-surface border border-border-linen rounded-3xl p-6 shadow-warm-hover">
+          <div className="w-full max-w-lg bg-surface border border-border-linen rounded-3xl p-6 shadow-warm-hover max-h-[92vh] overflow-y-auto">
             <h3 className="font-serif text-xl font-semibold text-ink mb-4">
               Lançar Avaliação / Prova / Trabalho
             </h3>
@@ -841,7 +846,7 @@ export const EducationView: React.FC = () => {
                 />
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-ink-muted block mb-1">
                     Tipo:
@@ -870,13 +875,12 @@ export const EducationView: React.FC = () => {
                   />
                 </div>
 
-                <div>
+                <div className="col-span-2 sm:col-span-1">
                   <label className="text-xs font-semibold text-ink-muted block mb-1">
                     Data:
                   </label>
                   <input
-                    type="text"
-                    placeholder="Ex: 28 de Setembro"
+                    type="date"
                     value={newDate}
                     onChange={(e) => setNewDate(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-xl bg-canvas-sand border border-border-linen text-sm text-ink focus:outline-none focus:border-warm-terracotta"

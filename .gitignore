@@ -22,3 +22,16 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Segredos: só o modelo, com valores falsos, vai para o repositório
+.env
+.env.*
+!.env.example
+!.env.exemplo
+
+# Resultados de teste
+coverage
+reports
+test-results
+playwright-report
+.stryker-tmp

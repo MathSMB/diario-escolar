@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useFamily } from '../../context/FamilyContext';
 import { exportToOpenSpreadsheet, exportFullBackupJSON, ExportSpreadsheetFormat } from '../../services/exportService';
+import { getLastBackup, pickFamilyData, readBackup, restoreBackup } from '../../services/backup';
 import { downloadAllMediaZip } from '../../services/imagePackService';
 import {
   X,
@@ -15,6 +16,7 @@ import {
   AlertCircle,
   HelpCircle,
   FolderTree,
+  Upload,
 } from 'lucide-react';
 
 interface Props {
@@ -35,39 +37,18 @@ export const DataExportModal: React.FC<Props> = ({ isOpen, onClose }) => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showCloudGuide, setShowCloudGuide] = useState(false);
 
-  // Coleta dados completos
-  const fullData = {
-    children: familyState.children,
-    schedules: familyState.schedules,
-    assessments: familyState.assessments,
-    meetings: familyState.meetings,
-    circulars: familyState.circulars,
-    activities: familyState.activities,
-    socialEvents: familyState.socialEvents,
-    medications: familyState.medications,
-    prescriptions: familyState.prescriptions,
-    medicationLogs: familyState.medicationLogs,
-    vaccines: familyState.vaccines,
-    appointments: familyState.appointments,
-    growthRecords: familyState.growthRecords,
-    notes: familyState.notes,
-    tasks: familyState.tasks,
-    memories: familyState.memories,
-    milestones: familyState.milestones,
-    artworks: familyState.artworks,
-    documents: familyState.documents,
-  };
+  const fullData = pickFamilyData(familyState);
 
   const totalPrescriptionImages = fullData.prescriptions.filter((p) => p.imageUrl).length;
   const totalMemoryImages = fullData.memories.filter((m) => m.imageUrl).length;
   const totalArtworkImages = fullData.artworks.filter((a) => a.imageUrl).length;
   const totalImages = totalPrescriptionImages + totalMemoryImages + totalArtworkImages;
 
-  const handleExportSpreadsheet = () => {
+  const handleExportSpreadsheet = async () => {
     setIsExportingSpreadsheet(true);
     setErrorMessage(null);
     try {
-      exportToOpenSpreadsheet(fullData, selectedFormat);
+      await exportToOpenSpreadsheet(fullData, selectedFormat);
       setSuccessMessage(`Planilha em formato ${selectedFormat.toUpperCase()} gerada com sucesso!`);
       setTimeout(() => setSuccessMessage(null), 4000);
     } catch (err) {
@@ -84,7 +65,7 @@ export const DataExportModal: React.FC<Props> = ({ isOpen, onClose }) => {
       await downloadAllMediaZip(fullData, (p) => {
         setZipProgress({ percent: p.percent, statusText: p.statusText });
       });
-      setSuccessMessage('Pacote ZIP com pastas e imagens baixado com sucesso!');
+      setSuccessMessage('Pacote ZIP com pastas e imagens gerado com sucesso!');
       setTimeout(() => {
         setSuccessMessage(null);
         setZipProgress(null);
@@ -96,10 +77,10 @@ export const DataExportModal: React.FC<Props> = ({ isOpen, onClose }) => {
     }
   };
 
-  const handleExportJSON = () => {
+  const handleExportJSON = async () => {
     setErrorMessage(null);
     try {
-      exportFullBackupJSON(fullData);
+      await exportFullBackupJSON(fullData);
       setSuccessMessage('Arquivo de backup (.json) exportado com sucesso!');
       setTimeout(() => setSuccessMessage(null), 4000);
     } catch (err) {
@@ -107,9 +88,30 @@ export const DataExportModal: React.FC<Props> = ({ isOpen, onClose }) => {
     }
   };
 
+  const handleRestore = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setErrorMessage(null);
+    try {
+      const data = readBackup(await file.text());
+      const total = data.children?.length ?? 0;
+      const ok = window.confirm(
+        `O backup tem ${total} ${total === 1 ? 'filho' : 'filhos'}. Restaurar troca tudo o que está neste aparelho. Continuar?`
+      );
+      if (!ok) return;
+      restoreBackup(data, familyState.storagePrefix);
+      window.location.reload();
+    } catch {
+      setErrorMessage('Não consegui restaurar. Confira se é um arquivo de backup deste aplicativo.');
+    }
+  };
+
+  const lastBackup = getLastBackup();
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-ink/40 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-surface w-full max-w-2xl rounded-3xl border border-border-linen shadow-warm-xl overflow-hidden max-h-[92vh] flex flex-col animate-in zoom-in-95 duration-200">
+      <div className="bg-surface w-full max-w-2xl rounded-3xl border border-border-linen shadow-warm-hover overflow-hidden max-h-[92vh] flex flex-col animate-in zoom-in-95 duration-200">
         
         {/* Modal Header */}
         <div className="px-6 py-4 border-b border-border-linen flex items-center justify-between bg-canvas-sand/60 flex-shrink-0">
@@ -118,11 +120,11 @@ export const DataExportModal: React.FC<Props> = ({ isOpen, onClose }) => {
               <HardDrive className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <h2 className="font-serif text-lg sm:text-xl font-bold text-ink">
                   Soberania & Exportação de Dados
                 </h2>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-sans font-medium bg-warm-sage-light text-warm-sage-dark border border-warm-sage/30">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-sans font-medium bg-calm-sage-light text-calm-sage-dark border border-calm-sage/30">
                   Custo Zero
                 </span>
               </div>
@@ -194,7 +196,7 @@ export const DataExportModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 >
                   <div className="flex items-center justify-between mb-1">
                     <span className="font-bold text-xs text-ink">.ODS (Aberto)</span>
-                    <span className="px-1.5 py-0.2 rounded text-[9px] bg-warm-peach-light text-warm-terracotta font-semibold">
+                    <span className="px-1.5 py-0.2 rounded text-[10px] bg-warm-peach-light text-warm-terracotta font-semibold">
                       Padrão ISO
                     </span>
                   </div>
@@ -264,7 +266,7 @@ export const DataExportModal: React.FC<Props> = ({ isOpen, onClose }) => {
           <div className="p-5 bg-canvas-sand/40 border border-border-linen rounded-3xl space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 bg-warm-sage-light text-warm-sage-dark rounded-2xl shadow-sm">
+                <div className="p-2.5 bg-calm-sage-light text-calm-sage-dark rounded-2xl shadow-sm">
                   <FolderArchive className="w-6 h-6" />
                 </div>
                 <div>
@@ -281,10 +283,10 @@ export const DataExportModal: React.FC<Props> = ({ isOpen, onClose }) => {
             {/* Estrutura das Pastas */}
             <div className="p-3 bg-surface border border-border-linen rounded-2xl text-xs space-y-2">
               <div className="flex items-center gap-2 font-semibold text-ink">
-                <FolderTree className="w-4 h-4 text-warm-sage" />
+                <FolderTree className="w-4 h-4 text-calm-sage" />
                 <span>Estrutura de Pastas que você receberá:</span>
               </div>
-              <div className="grid grid-cols-2 gap-2 text-[11px] text-ink-muted pl-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 [overflow-wrap:anywhere] text-[11px] text-ink-muted pl-6">
                 <div>📁 <code>01_Saude_e_Receitas/</code> ({totalPrescriptionImages} fotos)</div>
                 <div>📁 <code>02_Memorias_e_Momentos/</code> ({totalMemoryImages} fotos)</div>
                 <div>📁 <code>03_Artes_e_Criatividade/</code> ({totalArtworkImages} obras)</div>
@@ -313,10 +315,10 @@ export const DataExportModal: React.FC<Props> = ({ isOpen, onClose }) => {
               type="button"
               disabled={isExportingZip}
               onClick={handleExportZip}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-warm-sage-dark hover:bg-calm-sage text-surface rounded-2xl font-sans font-semibold text-xs sm:text-sm shadow-warm-sm hover:shadow-warm-md transition-all active:scale-[0.99] disabled:opacity-60"
+              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-calm-sage-dark hover:bg-calm-sage text-surface rounded-2xl font-sans font-semibold text-xs sm:text-sm shadow-warm-sm hover:shadow-warm-md transition-all active:scale-[0.99] disabled:opacity-60"
             >
               <Download className="w-4 h-4" />
-              <span>
+              <span className="whitespace-normal">
                 {isExportingZip
                   ? 'Empacotando Arquivos ZIP...'
                   : `Baixar Todas as Fotos & Anexos (.ZIP • ${totalImages} arquivos)`}
@@ -329,20 +331,29 @@ export const DataExportModal: React.FC<Props> = ({ isOpen, onClose }) => {
             <div className="flex items-center gap-2.5">
               <FileCode className="w-5 h-5 text-ink-light flex-shrink-0" />
               <div>
-                <p className="text-xs font-semibold text-ink">Backup Bruto para Migração (.JSON)</p>
+                <p className="text-xs font-semibold text-ink">Backup dos dados</p>
                 <p className="text-[11px] text-ink-muted">
-                  Permite salvar no Google Drive ou importar em banco de dados próprio.
+                  {lastBackup
+                    ? `Última cópia automática: ${lastBackup.toLocaleDateString('pt-BR')}, em Documentos › Refugio Familiar.`
+                    : 'No celular, uma cópia por semana é guardada sozinha em Documentos.'}
                 </p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={handleExportJSON}
-              className="w-full sm:w-auto px-3.5 py-1.5 bg-canvas-sand hover:bg-canvas border border-border-linen rounded-xl text-xs font-sans font-medium text-ink flex items-center justify-center gap-1.5 transition-colors"
-            >
-              <Download className="w-3.5 h-3.5 text-warm-terracotta" />
-              <span>Exportar .JSON</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleExportJSON}
+                className="px-3.5 py-1.5 bg-canvas-sand hover:bg-canvas border border-border-linen rounded-xl text-xs font-sans font-medium text-ink flex items-center justify-center gap-1.5 transition-colors"
+              >
+                <Download className="w-3.5 h-3.5 text-warm-terracotta" />
+                <span>Salvar cópia</span>
+              </button>
+              <label className="px-3.5 py-1.5 bg-canvas-sand hover:bg-canvas border border-border-linen rounded-xl text-xs font-sans font-medium text-ink flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap">
+                <Upload className="w-3.5 h-3.5 text-warm-terracotta" />
+                <span>Restaurar</span>
+                <input type="file" accept=".json,application/json" onChange={handleRestore} className="sr-only" />
+              </label>
+            </div>
           </div>
 
           {/* 4. GUIA DE INTEGRAÇÃO COM NUVEM & BANCO PRÓPRIO (CUSTO ZERO) */}
@@ -352,7 +363,7 @@ export const DataExportModal: React.FC<Props> = ({ isOpen, onClose }) => {
               onClick={() => setShowCloudGuide(!showCloudGuide)}
               className="w-full flex items-center justify-between text-left font-medium text-ink hover:text-warm-terracotta transition-colors"
             >
-              <span className="flex items-center gap-1.5">
+              <span className="flex items-center gap-1.5 whitespace-normal">
                 <Cloud className="w-4 h-4 text-warm-terracotta" />
                 Como salvar no meu Google Drive ou Banco Próprio a custo zero?
               </span>
@@ -379,7 +390,7 @@ export const DataExportModal: React.FC<Props> = ({ isOpen, onClose }) => {
         {/* Modal Footer */}
         <div className="px-6 py-3 border-t border-border-linen flex items-center justify-between bg-canvas-sand/40 flex-shrink-0">
           <div className="flex items-center gap-1.5 text-[11px] text-ink-muted">
-            <ShieldCheck className="w-4 h-4 text-warm-sage" />
+            <ShieldCheck className="w-4 h-4 text-calm-sage" />
             <span>Zero Lock-in: Formato aberto internacional</span>
           </div>
           <button

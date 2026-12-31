@@ -16,19 +16,16 @@ import {
   HelpCircle,
   KeyRound,
   ArrowLeft,
-  Settings,
 } from 'lucide-react';
 
 interface Props {
   initialMode?: 'login' | 'register';
   onBackToLanding?: () => void;
-  onOpenAdmin?: () => void;
 }
 
 export const AuthPortal: React.FC<Props> = ({
   initialMode = 'login',
   onBackToLanding,
-  onOpenAdmin,
 }) => {
   const { loginWithEmail, registerWithEmail, loginWithOAuth, loginAsGuest } = useAuth();
 
@@ -103,7 +100,7 @@ export const AuthPortal: React.FC<Props> = ({
       {/* Background Decor Elements */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
         <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-warm-peach/20 blur-3xl" />
-        <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-warm-sage/15 blur-3xl" />
+        <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-calm-sage/15 blur-3xl" />
       </div>
 
       {/* Top Header Controls */}
@@ -116,16 +113,6 @@ export const AuthPortal: React.FC<Props> = ({
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>Voltar à Apresentação</span>
-          </button>
-        )}
-        {onOpenAdmin && (
-          <button
-            type="button"
-            onClick={onOpenAdmin}
-            className="flex items-center gap-1 hover:text-warm-terracotta transition-colors px-2 py-1 rounded-xl hover:bg-canvas-sand ml-auto"
-          >
-            <Settings className="w-3.5 h-3.5" />
-            <span>Painel Admin</span>
           </button>
         )}
       </div>
@@ -144,7 +131,7 @@ export const AuthPortal: React.FC<Props> = ({
       </div>
 
       {/* Auth Card */}
-      <div className="max-w-md w-full mx-auto my-6 bg-surface border border-border-linen rounded-3xl shadow-warm-card p-6 sm:p-8 relative">
+      <div className="max-w-md w-full mx-auto my-6 bg-surface border border-border-linen rounded-3xl shadow-warm-md p-6 sm:p-8 relative">
         {/* Tab Toggle: Entrar / Criar Conta */}
         <div className="flex bg-canvas-sand p-1 rounded-2xl mb-6 border border-border-linen">
           <button
@@ -305,7 +292,7 @@ export const AuthPortal: React.FC<Props> = ({
                   type="button"
                   onClick={() =>
                     alert(
-                      'Dica para testes: Use "senha123" para as contas de teste ou clique nos atalhos rápidos abaixo.'
+                      'A senha fica só neste aparelho e ainda não dá para recuperar. Se precisar, crie outra conta aqui: os dados da família continuam no aparelho.'
                     )
                   }
                   className="text-[11px] font-sans text-warm-terracotta hover:underline"
@@ -370,7 +357,7 @@ export const AuthPortal: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => fillDemoAccount('carlos@refugio.com', 'senha123')}
-              className="px-2.5 py-1.5 bg-warm-sage-light hover:bg-warm-sage/30 border border-warm-sage/40 text-warm-sage-dark rounded-xl text-[11px] font-sans font-medium text-left truncate transition-colors"
+              className="px-2.5 py-1.5 bg-calm-sage-light hover:bg-calm-sage/30 border border-calm-sage/40 text-calm-sage-dark rounded-xl text-[11px] font-sans font-medium text-left truncate transition-colors"
             >
               👨 Papai Carlos
             </button>
@@ -403,10 +390,10 @@ export const AuthPortal: React.FC<Props> = ({
           <div className="mt-4 p-3 bg-canvas-sand border border-border-linen rounded-2xl text-[11px] text-ink-muted leading-relaxed animate-in fade-in duration-200">
             <p className="font-semibold text-ink mb-1 flex items-center gap-1">
               <ShieldCheck className="w-3.5 h-3.5 text-warm-terracotta" />
-              Integração de Produção Pronta
+              Google e Apple
             </p>
             <p>
-              Os botões OAuth de Google e Apple funcionam interativamente salvando a sessão do usuário. Para vincular chaves reais de API, configure <code>VITE_GOOGLE_CLIENT_ID</code> e <code>VITE_APPLE_CLIENT_ID</code> no arquivo <code>.env</code> (consulte o modelo em <code>.env.example</code>).
+              Estes botões ainda não funcionam. Eles serão ligados junto com o banco da família. Por enquanto, use e-mail e senha.
             </p>
           </div>
         )}
@@ -414,7 +401,7 @@ export const AuthPortal: React.FC<Props> = ({
 
       {/* Footer */}
       <div className="text-center text-[11px] font-sans text-ink-light pb-2">
-        <p>Refúgio Familiar &bull; Privacidade e Proteção de Dados com Criptografia Local</p>
+        <p>Refúgio Familiar &bull; Dados guardados neste aparelho</p>
       </div>
     </div>
   );

@@ -1,0 +1,65 @@
+{
+  "forja-trava": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node ./skills/registrar-aprendizado/scripts/antigravity.mjs trava",
+        "timeout": 20
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./skills/registrar-aprendizado/scripts/antigravity.mjs trava",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ./skills/registrar-aprendizado/scripts/antigravity.mjs trava",
+        "timeout": 20
+      }
+    ]
+  },
+  "forja-trilho": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node ./skills/registrar-aprendizado/scripts/antigravity.mjs trilho",
+        "timeout": 20
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node ./skills/registrar-aprendizado/scripts/antigravity.mjs trilho",
+        "timeout": 20
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./skills/registrar-aprendizado/scripts/antigravity.mjs trilho",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ./skills/registrar-aprendizado/scripts/antigravity.mjs trilho",
+        "timeout": 20
+      }
+    ]
+  }
+}

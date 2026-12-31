@@ -1,12 +1,14 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { UserSession, UserRole } from '../types';
 import { AUTH_CONFIG } from '../config/authConfig';
+import { checkPassword, hashPassword, isHashed } from '../utils/password';
 
 interface RegisteredUser {
   id: string;
   name: string;
   email: string;
-  passwordHash: string; // Em ambiente front-end simulamos armazenamento seguro com hash simples
+  /** Código de mão única da senha (utils/password). */
+  passwordHash: string;
   role: UserRole;
   avatarUrl?: string;
   authProvider: 'email' | 'google' | 'apple' | 'guest';
@@ -57,8 +59,15 @@ const INITIAL_DEMO_USERS: RegisteredUser[] = [
   },
 ];
 
+export const isDemoAccount = (id: string): boolean => INITIAL_DEMO_USERS.some((demo) => demo.id === id);
+
+/** Visitante e contas de teste veem a família de exemplo; as demais, a família real. */
+export const isDemoUser = (user: UserSession | null): boolean =>
+  !user || user.authProvider === 'guest' || isDemoAccount(user.id);
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserSession | null>(null);
+  // Só na abertura: trocar a tela durante o login apagaria a mensagem de erro do formulário
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   // Inicializa a base de usuários e a sessão a partir do localStorage
@@ -77,7 +86,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const savedSession = localStorage.getItem(AUTH_CONFIG.storageKeys.session);
       if (savedSession) {
         const parsedSession: UserSession = JSON.parse(savedSession);
-        setUser(parsedSession);
+        // Os botões de Google e Apple já criaram sessões sem conferir quem era; elas não valem
+        if (parsedSession.authProvider === 'google' || parsedSession.authProvider === 'apple') {
+          localStorage.removeItem(AUTH_CONFIG.storageKeys.session);
+        } else {
+          setUser(parsedSession);
+        }
       }
     } catch (err) {
       console.error('Erro ao inicializar sessão de usuário:', err);
@@ -106,7 +120,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Login tradicional com e-mail e senha
   const loginWithEmail = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
-    setIsLoading(true);
     await new Promise((resolve) => setTimeout(resolve, 400)); // Pequena latência simulada para UX natural
 
     const normalizedEmail = email.trim().toLowerCase();
@@ -114,13 +127,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const foundUser = users.find((u) => u.email.toLowerCase() === normalizedEmail);
 
     if (!foundUser) {
-      setIsLoading(false);
       return { success: false, error: 'E-mail não encontrado. Crie uma conta para começar.' };
     }
 
-    if (foundUser.passwordHash !== password) {
-      setIsLoading(false);
+    if (!(await checkPassword(password, foundUser.passwordHash))) {
       return { success: false, error: 'Senha incorreta. Verifique suas credenciais.' };
+    }
+
+    // Conta das primeiras versões: troca a senha em texto pelo código de mão única
+    if (!isHashed(foundUser.passwordHash) && !isDemoAccount(foundUser.id)) {
+      const passwordHash = await hashPassword(password);
+      saveRegisteredUsers(users.map((u) => (u.id === foundUser.id ? { ...u, passwordHash } : u)));
     }
 
     const session: UserSession = {
@@ -135,7 +152,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     setSession(session);
-    setIsLoading(false);
     return { success: true };
   };
 
@@ -147,19 +163,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     role: UserRole;
     avatarUrl?: string;
   }): Promise<{ success: boolean; error?: string }> => {
-    setIsLoading(true);
     await new Promise((resolve) => setTimeout(resolve, 500));
 
     const normalizedEmail = data.email.trim().toLowerCase();
     const users = getRegisteredUsers();
 
     if (users.some((u) => u.email.toLowerCase() === normalizedEmail)) {
-      setIsLoading(false);
       return { success: false, error: 'Este e-mail já está cadastrado. Faça login ou use outro.' };
     }
 
     if (data.password.length < 6) {
-      setIsLoading(false);
       return { success: false, error: 'A senha deve ter pelo menos 6 caracteres.' };
     }
 
@@ -167,7 +180,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       id: `user_${Date.now()}`,
       name: data.name.trim(),
       email: normalizedEmail,
-      passwordHash: data.password,
+      passwordHash: await hashPassword(data.password),
       role: data.role,
       avatarUrl: data.avatarUrl || undefined,
       authProvider: 'email',
@@ -189,54 +202,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     setSession(session);
-    setIsLoading(false);
     return { success: true };
   };
 
-  // Login via OAuth (Google ou Apple)
-  const loginWithOAuth = async (provider: 'google' | 'apple'): Promise<{ success: boolean; error?: string }> => {
-    setIsLoading(true);
-    await new Promise((resolve) => setTimeout(resolve, 600));
-
-    const isGoogle = provider === 'google';
-    const oauthEmail = isGoogle ? 'familia.conectada@gmail.com' : 'responsavel@icloud.com';
-    const oauthName = isGoogle ? 'Família Conectada (Google)' : 'Responsável Familiar (Apple)';
-    const oauthAvatar = isGoogle
-      ? 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'
-      : undefined;
-
-    const users = getRegisteredUsers();
-    let existingUser = users.find((u) => u.email.toLowerCase() === oauthEmail);
-
-    if (!existingUser) {
-      existingUser = {
-        id: `oauth_${provider}_${Date.now()}`,
-        name: oauthName,
-        email: oauthEmail,
-        passwordHash: '',
-        role: 'Mamãe',
-        avatarUrl: oauthAvatar,
-        authProvider: provider,
-        createdAt: new Date().toISOString(),
-      };
-      saveRegisteredUsers([...users, existingUser]);
-    }
-
-    const session: UserSession = {
-      id: existingUser.id,
-      name: existingUser.name,
-      email: existingUser.email,
-      avatarUrl: existingUser.avatarUrl,
-      role: existingUser.role,
-      authProvider: provider,
-      createdAt: existingUser.createdAt,
-      lastLoginAt: new Date().toISOString(),
-    };
-
-    setSession(session);
-    setIsLoading(false);
-    return { success: true };
-  };
+  // Google e Apple dependem do banco da família. Até lá, não podem deixar ninguém entrar.
+  const loginWithOAuth = async (provider: 'google' | 'apple'): Promise<{ success: boolean; error?: string }> => ({
+    success: false,
+    error: `O login com ${provider === 'google' ? 'Google' : 'Apple'} ainda não está disponível. Use e-mail e senha.`,
+  });
 
   // Modo Convidado / Acesso Rápido
   const loginAsGuest = () => {

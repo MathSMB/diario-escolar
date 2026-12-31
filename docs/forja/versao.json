@@ -1,0 +1,17 @@
+{
+  "commit": "26bf6d7d4cd949fb6db9fa1dcc870926ec506139",
+  "instaladaEm": "2026-12-31",
+  "blocos": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "ias": [
+    "claude",
+    "agents"
+  ]
+}

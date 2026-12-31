@@ -44,6 +44,14 @@ import {
 
 interface FamilyContextType {
   selectedChildId: string;
+  /** Filho que recebe um novo registro: o selecionado ou, na visão da família, o primeiro. */
+  targetChildId: string;
+  /** Onde os dados desta família ficam guardados no aparelho. */
+  storagePrefix: string;
+  /** Contas de demonstração usam a família de exemplo. */
+  isDemo: boolean;
+  /** Verdadeiro quando o aparelho não tem mais espaço para guardar. */
+  saveFailed: boolean;
   setSelectedChildId: (id: string) => void;
   activeChild: Child | undefined;
   children: Child[];
@@ -108,56 +116,51 @@ interface FamilyContextType {
 
 const FamilyContext = createContext<FamilyContextType | undefined>(undefined);
 
-const STORAGE_PREFIX = 'diario_infantil_';
+const DEMO_PREFIX = 'diario_infantil_';
+const FAMILY_PREFIX = 'refugio_familia_';
 
-function loadOrSeed<T>(key: string, seed: T): T {
+function load<T>(storageKey: string, seed: T[]): T[] {
+  const item = localStorage.getItem(storageKey);
+  if (!item) return seed;
   try {
-    const item = localStorage.getItem(STORAGE_PREFIX + key);
-    if (!item) return seed;
-    const parsed = JSON.parse(item);
-    // Se a base salva for anterior à adição dos novos filhos (Laura e Lucas), atualiza com a nova semente
-    if (key === 'children' && Array.isArray(parsed) && parsed.length < INITIAL_CHILDREN.length) {
-      return seed;
-    }
-    if (key === 'schedules' && Array.isArray(parsed) && parsed.length < INITIAL_SCHEDULE.length) {
-      return seed;
-    }
-    if (key === 'medications' && Array.isArray(parsed) && parsed.length < INITIAL_MEDICATIONS.length) {
-      return seed;
-    }
-    if (key === 'vaccines' && Array.isArray(parsed) && parsed.length < INITIAL_VACCINES.length) {
-      return seed;
-    }
-    if (key === 'growth_records' && Array.isArray(parsed) && parsed.length < INITIAL_GROWTH.length) {
-      return seed;
-    }
-    if (key === 'prescriptions' && Array.isArray(parsed) && parsed.length < INITIAL_PRESCRIPTIONS.length) {
-      return seed;
-    }
-    if (key === 'activities' && Array.isArray(parsed) && parsed.length < INITIAL_ACTIVITIES.length) {
-      return seed;
-    }
-    if (key === 'assessments' && Array.isArray(parsed) && parsed.length < INITIAL_ASSESSMENTS.length) {
-      return seed;
-    }
-    if (key === 'memories' && Array.isArray(parsed) && parsed.length < INITIAL_MEMORIES.length) {
-      return seed;
-    }
-    if (key === 'documents' && Array.isArray(parsed) && parsed.length < INITIAL_DOCUMENTS.length) {
-      return seed;
-    }
-    return parsed;
+    const list = JSON.parse(item);
+    if (Array.isArray(list)) return list;
   } catch {
-    return seed;
+    // Cai no tratamento abaixo
   }
+  // Guarda o que não deu para ler: a tela vai gravar por cima, e isto ainda pode ser recuperado
+  try {
+    localStorage.setItem(`${storageKey}_corrompido`, item);
+  } catch {
+    console.error(`Sem espaço para guardar ${storageKey} corrompido`);
+  }
+  return seed;
 }
 
-export const FamilyProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [selectedChildId, setSelectedChildId] = useState<string>('helena');
+export const FamilyProvider: React.FC<{ children: React.ReactNode; isDemo: boolean }> = ({
+  children,
+  isDemo,
+}) => {
+  const storagePrefix = isDemo ? DEMO_PREFIX : FAMILY_PREFIX;
+  const [saveFailed, setSaveFailed] = useState(false);
+
+  // Uma família de verdade começa vazia; só a demonstração vem preenchida
+  const loadOrSeed = <T,>(key: string, seed: T[]): T[] => load(storagePrefix + key, isDemo ? seed : []);
+
+  const save = (key: string, value: unknown) => {
+    try {
+      localStorage.setItem(storagePrefix + key, JSON.stringify(value));
+      setSaveFailed(false);
+    } catch {
+      setSaveFailed(true);
+    }
+  };
+
 
   const [childrenList, setChildrenList] = useState<Child[]>(() =>
     loadOrSeed('children', INITIAL_CHILDREN)
   );
+  const [selectedChildId, setSelectedChildId] = useState<string>(() => childrenList[0]?.id ?? 'all');
   const [schedules, setSchedules] = useState<ClassScheduleItem[]>(() =>
     loadOrSeed('schedules', INITIAL_SCHEDULE)
   );
@@ -220,44 +223,68 @@ export const FamilyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   // Sync to local storage on changes
   useEffect(() => {
-    localStorage.setItem(STORAGE_PREFIX + 'children', JSON.stringify(childrenList));
+    save('children', childrenList);
   }, [childrenList]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_PREFIX + 'schedules', JSON.stringify(schedules));
+    save('schedules', schedules);
   }, [schedules]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_PREFIX + 'medications', JSON.stringify(medications));
+    save('medications', medications);
   }, [medications]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_PREFIX + 'prescriptions', JSON.stringify(prescriptions));
+    save('prescriptions', prescriptions);
   }, [prescriptions]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_PREFIX + 'tasks', JSON.stringify(tasks));
+    save('tasks', tasks);
   }, [tasks]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_PREFIX + 'notes', JSON.stringify(notes));
+    save('notes', notes);
   }, [notes]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_PREFIX + 'medication_logs', JSON.stringify(medicationLogs));
+    save('medication_logs', medicationLogs);
   }, [medicationLogs]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_PREFIX + 'growth_records', JSON.stringify(growthRecords));
+    save('growth_records', growthRecords);
   }, [growthRecords]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_PREFIX + 'memories', JSON.stringify(memories));
+    save('memories', memories);
   }, [memories]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_PREFIX + 'documents', JSON.stringify(documents));
+    save('documents', documents);
   }, [documents]);
+
+  useEffect(() => {
+    save('assessments', assessments);
+  }, [assessments]);
+
+  useEffect(() => {
+    save('activities', activities);
+  }, [activities]);
+
+  useEffect(() => {
+    save('social_events', socialEvents);
+  }, [socialEvents]);
+
+  useEffect(() => {
+    save('vaccines', vaccines);
+  }, [vaccines]);
+
+  useEffect(() => {
+    save('appointments', appointments);
+  }, [appointments]);
+
+  useEffect(() => {
+    save('artworks', artworks);
+  }, [artworks]);
 
   const activeChild = childrenList.find((c) => c.id === selectedChildId);
 
@@ -532,6 +559,10 @@ export const FamilyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     <FamilyContext.Provider
       value={{
         selectedChildId,
+        targetChildId: activeChild?.id ?? childrenList[0]?.id ?? '',
+        storagePrefix,
+        isDemo,
+        saveFailed,
         setSelectedChildId,
         activeChild,
         children: childrenList,

@@ -1,5 +1,7 @@
 import { AuditLogItem } from '../types';
 import { AUTH_CONFIG } from '../config/authConfig';
+import { todayIso } from '../utils/date';
+import { saveFile } from '../utils/saveFile';
 import * as XLSX from 'xlsx';
 
 // Logs iniciais de auditoria para visualização imediata
@@ -56,12 +58,14 @@ const INITIAL_AUDIT_LOGS: AuditLogItem[] = [
   },
 ];
 
-export const getAuditLogs = (): AuditLogItem[] => {
+/** Os registros de exemplo só aparecem na demonstração. */
+export const getAuditLogs = (isDemo = false): AuditLogItem[] => {
+  const initial = isDemo ? INITIAL_AUDIT_LOGS : [];
   try {
     const raw = localStorage.getItem(AUTH_CONFIG.storageKeys.auditLogs);
-    return raw ? JSON.parse(raw) : INITIAL_AUDIT_LOGS;
+    return raw ? JSON.parse(raw) : initial;
   } catch {
-    return INITIAL_AUDIT_LOGS;
+    return initial;
   }
 };
 
@@ -115,6 +119,7 @@ export const exportAdminAuditReport = (logs: AuditLogItem[], users: any[]) => {
   const wsLogs = XLSX.utils.json_to_sheet(logsRows);
   XLSX.utils.book_append_sheet(wb, wsLogs, 'Trilha de Auditoria (Logs)');
 
-  const todayStr = new Date().toISOString().split('T')[0];
-  XLSX.writeFile(wb, `Refugio_Familiar_Relatorio_Admin_${todayStr}.ods`, { bookType: 'ods' });
+  const todayStr = todayIso();
+  const content: ArrayBuffer = XLSX.write(wb, { bookType: 'ods', type: 'array' });
+  return saveFile(new Blob([content]), `Refugio_Familiar_Relatorio_Admin_${todayStr}.ods`);
 };

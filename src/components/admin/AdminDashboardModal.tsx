@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useAuth } from '../../context/AuthContext';
+import { isDemoAccount, useAuth } from '../../context/AuthContext';
 import { useFamily } from '../../context/FamilyContext';
 import { getAuditLogs, exportAdminAuditReport, recordAuditLog } from '../../services/adminService';
 import { AuditLogItem, UserRole } from '../../types';
@@ -26,18 +26,18 @@ interface Props {
 
 export const AdminDashboardModal: React.FC<Props> = ({ isOpen, onClose }) => {
   const { user, loginWithEmail } = useAuth();
-  const { children, medications, medicationLogs } = useFamily();
+  const { children, medications, medicationLogs, isDemo } = useFamily();
 
   if (!isOpen) return null;
 
   const [activeTab, setActiveTab] = useState<'metrics' | 'users' | 'audit' | 'system'>('metrics');
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('all');
-  const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>(getAuditLogs());
+  const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>(getAuditLogs(isDemo));
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
 
   // Recupera lista de usuários do storage
-  const getUsersList = () => {
+  const readAllUsers = () => {
     try {
       const raw = localStorage.getItem(AUTH_CONFIG.storageKeys.usersDatabase);
       return raw ? JSON.parse(raw) : [];
@@ -46,6 +46,9 @@ export const AdminDashboardModal: React.FC<Props> = ({ isOpen, onClose }) => {
     }
   };
 
+  // Quem entra na demonstração, sem senha, não pode ver as contas de verdade
+  const getUsersList = () => readAllUsers().filter((u: { id: string }) => isDemoAccount(u.id) === isDemo);
+
   const [usersList, setUsersList] = useState<any[]>(getUsersList());
 
   // Métricas calculadas
@@ -53,7 +56,7 @@ export const AdminDashboardModal: React.FC<Props> = ({ isOpen, onClose }) => {
   const totalChildren = children.length;
   const totalMeds = medications.length;
   const totalLogsCount = medicationLogs.length;
-  const adherenceRate = '96.4%';
+  const adherenceRate = isDemo ? '96.4%' : 'Sem dados';
 
   const handleExportAdminReport = () => {
     try {
@@ -66,7 +69,7 @@ export const AdminDashboardModal: React.FC<Props> = ({ isOpen, onClose }) => {
         status: 'Sucesso',
         details: 'Download da planilha ODS de auditoria do sistema.',
       });
-      setAuditLogs(getAuditLogs());
+      setAuditLogs(getAuditLogs(isDemo));
       setActionSuccess('Relatório administrativo (.ODS) exportado com sucesso!');
       setTimeout(() => setActionSuccess(null), 4000);
     } catch (err) {
@@ -94,9 +97,9 @@ export const AdminDashboardModal: React.FC<Props> = ({ isOpen, onClose }) => {
   };
 
   const handleRoleChange = (userId: string, newRole: UserRole) => {
-    const updated = usersList.map((u) => (u.id === userId ? { ...u, role: newRole } : u));
-    setUsersList(updated);
+    const updated = readAllUsers().map((u: { id: string }) => (u.id === userId ? { ...u, role: newRole } : u));
     localStorage.setItem(AUTH_CONFIG.storageKeys.usersDatabase, JSON.stringify(updated));
+    setUsersList(getUsersList());
     recordAuditLog({
       actorName: user ? user.name : 'Administrador',
       actorEmail: user ? user.email : 'admin@refugio.local',
@@ -105,7 +108,7 @@ export const AdminDashboardModal: React.FC<Props> = ({ isOpen, onClose }) => {
       status: 'Sucesso',
       details: `Usuário ${userId} atualizado para papel ${newRole}`,
     });
-    setAuditLogs(getAuditLogs());
+    setAuditLogs(getAuditLogs(isDemo));
     setActionSuccess('Papel atualizado com sucesso!');
     setTimeout(() => setActionSuccess(null), 3000);
   };
@@ -129,7 +132,7 @@ export const AdminDashboardModal: React.FC<Props> = ({ isOpen, onClose }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-ink/50 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-surface w-full max-w-5xl rounded-3xl border border-border-linen shadow-warm-xl overflow-hidden max-h-[92vh] flex flex-col animate-in zoom-in-95 duration-200">
+      <div className="bg-surface w-full max-w-5xl rounded-3xl border border-border-linen shadow-warm-hover overflow-hidden max-h-[92vh] flex flex-col animate-in zoom-in-95 duration-200">
         
         {/* Header */}
         <div className="px-6 py-4 border-b border-border-linen flex items-center justify-between bg-canvas-sand/60 flex-shrink-0">
@@ -138,11 +141,11 @@ export const AdminDashboardModal: React.FC<Props> = ({ isOpen, onClose }) => {
               <Shield className="w-6 h-6" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <h2 className="font-serif text-lg sm:text-xl font-bold text-ink">
                   Painel Administrativo &amp; Auditoria
                 </h2>
-                <span className="flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-sans font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span className="hidden sm:flex whitespace-nowrap items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-sans font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   Sistema Saudável
                 </span>
@@ -172,7 +175,7 @@ export const AdminDashboardModal: React.FC<Props> = ({ isOpen, onClose }) => {
         </div>
 
         {/* Tab Navigation */}
-        <div className="flex border-b border-border-linen bg-surface px-6 pt-2 gap-2 overflow-x-auto flex-shrink-0">
+        <div className="flex border-b border-border-linen bg-surface segmented px-6 pt-2 gap-2 flex-shrink-0">
           <button
             type="button"
             onClick={() => setActiveTab('metrics')}
@@ -271,7 +274,7 @@ export const AdminDashboardModal: React.FC<Props> = ({ isOpen, onClose }) => {
                 <div className="p-4 bg-canvas-sand/40 border border-border-linen rounded-2xl space-y-1">
                   <div className="flex items-center justify-between text-ink-muted">
                     <span className="text-xs font-medium">Prontidão SOS</span>
-                    <ShieldAlert className="w-4 h-4 text-warm-sage" />
+                    <ShieldAlert className="w-4 h-4 text-calm-sage" />
                   </div>
                   <p className="text-2xl font-serif font-bold text-ink">100%</p>
                   <p className="text-[10px] text-emerald-600 font-medium">SLA de 1 toque ativo</p>
@@ -289,7 +292,7 @@ export const AdminDashboardModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     <span className="text-ink-muted block text-[11px]">
                       {totalMeds} medicamentos ativos &bull; Receitas sincronizadas com o Cofre.
                     </span>
-                    <span className="inline-block px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[9px] font-bold">
+                    <span className="inline-block px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">
                       OPERACIONAL
                     </span>
                   </div>
@@ -299,7 +302,7 @@ export const AdminDashboardModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     <span className="text-ink-muted block text-[11px]">
                       Grades horárias, listas de materiais e avaliações ativas.
                     </span>
-                    <span className="inline-block px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[9px] font-bold">
+                    <span className="inline-block px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">
                       OPERACIONAL
                     </span>
                   </div>
@@ -309,7 +312,7 @@ export const AdminDashboardModal: React.FC<Props> = ({ isOpen, onClose }) => {
                     <span className="text-ink-muted block text-[11px]">
                       Gerador ODS (ISO), XLSX e ZIP de mídias no cliente sem custos.
                     </span>
-                    <span className="inline-block px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[9px] font-bold">
+                    <span className="inline-block px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">
                       CUSTO ZERO
                     </span>
                   </div>
@@ -369,7 +372,7 @@ export const AdminDashboardModal: React.FC<Props> = ({ isOpen, onClose }) => {
                           {u.avatarUrl ? (
                             <img src={u.avatarUrl} alt={u.name} className="w-6 h-6 rounded-lg object-cover" />
                           ) : (
-                            <div className="w-6 h-6 rounded-lg bg-warm-peach text-warm-terracotta-dark flex items-center justify-center font-bold text-[10px]">
+                            <div className="w-6 h-6 shrink-0 rounded-lg bg-warm-peach text-warm-terracotta-dark flex items-center justify-center font-bold text-[10px]">
                               {u.name.charAt(0)}
                             </div>
                           )}

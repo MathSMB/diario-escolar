@@ -66,7 +66,7 @@ export const DesignSystemPaletteCard: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-border-linen mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-warm-peach-light text-warm-terracotta flex items-center justify-center border border-border-peach shadow-sm">
+          <div className="w-11 h-11 shrink-0 rounded-2xl bg-warm-peach-light text-warm-terracotta flex items-center justify-center border border-border-peach shadow-sm">
             <Palette className="w-6 h-6 stroke-[1.75]" />
           </div>
           <div>
@@ -103,7 +103,7 @@ export const DesignSystemPaletteCard: React.FC = () => {
               <div
                 className={`w-full h-12 rounded-xl mb-2.5 shadow-sm border ${color.borderClass} ${color.bgClass} flex items-end justify-end p-1.5`}
               >
-                <span className={`text-[9px] font-mono font-bold uppercase ${color.textColor} opacity-90`}>
+                <span className={`text-[10px] font-mono font-bold uppercase ${color.textColor} opacity-90`}>
                   {color.hex}
                 </span>
               </div>
@@ -111,7 +111,7 @@ export const DesignSystemPaletteCard: React.FC = () => {
                 <span className="text-[10px] font-bold text-ink block leading-tight">
                   {color.name}
                 </span>
-                <span className="text-[9px] text-ink-muted block mt-0.5 font-sans leading-tight">
+                <span className="text-[10px] text-ink-muted block mt-0.5 font-sans leading-tight">
                   {color.role}
                 </span>
               </div>

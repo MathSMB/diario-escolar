@@ -14,30 +14,14 @@ import {
 } from 'lucide-react';
 import { useFamily } from '../../context/FamilyContext';
 import { MedicalPrescription } from '../../types';
+import { fitsInStorage, shrinkPhoto } from '../../utils/photo';
+import { isoToBr, todayIso } from '../../utils/date';
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
   targetChildId: string;
 }
-
-const SAMPLE_PRESCRIPTION_IMAGES = [
-  {
-    id: 'sample-1',
-    label: 'Receita Pediátrica Padrão',
-    url: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=800&auto=format&fit=crop&q=80',
-  },
-  {
-    id: 'sample-2',
-    label: 'Receituário Farmacêutico Digital',
-    url: 'https://images.unsplash.com/photo-1584017911766-d451b3d0e843?w=800&auto=format&fit=crop&q=80',
-  },
-  {
-    id: 'sample-3',
-    label: 'Laudo & Prescrição Clínica',
-    url: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=800&auto=format&fit=crop&q=80',
-  },
-];
 
 export const AttachPrescriptionModal: React.FC<Props> = ({
   isOpen,
@@ -50,13 +34,13 @@ export const AttachPrescriptionModal: React.FC<Props> = ({
     children.find((c) => c.id === targetChildId) || activeChild || children[0];
 
   const [title, setTitle] = useState('');
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [date, setDate] = useState(todayIso());
   const [doctorName, setDoctorName] = useState('');
   const [doctorCrm, setDoctorCrm] = useState('');
   const [clinic, setClinic] = useState('');
   const [medicationsSummary, setMedicationsSummary] = useState('');
   const [dosageInstructions, setDosageInstructions] = useState('');
-  const [imageUrl, setImageUrl] = useState(SAMPLE_PRESCRIPTION_IMAGES[0].url);
+  const [imageUrl, setImageUrl] = useState('');
   const [notes, setNotes] = useState('');
   const [syncToVault, setSyncToVault] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
@@ -64,13 +48,13 @@ export const AttachPrescriptionModal: React.FC<Props> = ({
   useEffect(() => {
     if (isOpen) {
       setTitle('');
-      setDate(new Date().toISOString().split('T')[0]);
+      setDate(todayIso());
       setDoctorName(currentChild?.pediatricianName || '');
       setDoctorCrm(currentChild?.pediatricianCrm || '');
       setClinic(currentChild?.referenceHospital || '');
       setMedicationsSummary('');
       setDosageInstructions('');
-      setImageUrl(SAMPLE_PRESCRIPTION_IMAGES[0].url);
+      setImageUrl('');
       setNotes('');
       setSyncToVault(true);
       setErrorMsg('');
@@ -79,17 +63,17 @@ export const AttachPrescriptionModal: React.FC<Props> = ({
 
   if (!isOpen) return null;
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setImageUrl(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
+    e.target.value = '';
+    try {
+      setImageUrl(await shrinkPhoto(file));
+      setErrorMsg('');
+    } catch {
+      setErrorMsg('Não consegui abrir essa foto. Tente outra.');
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -103,10 +87,15 @@ export const AttachPrescriptionModal: React.FC<Props> = ({
       return;
     }
 
+    if (imageUrl.startsWith('data:') && !fitsInStorage(imageUrl)) {
+      setErrorMsg('Sem espaço para a foto neste aparelho. Faça um backup e apague fotos antigas.');
+      return;
+    }
+
     const payload: Omit<MedicalPrescription, 'id'> = {
-      childId: currentChild ? currentChild.id : 'helena',
+      childId: currentChild ? currentChild.id : targetChildId,
       title: title.trim(),
-      date: new Date(date).toLocaleDateString('pt-BR'),
+      date: isoToBr(date),
       doctorName: doctorName.trim() || undefined,
       doctorCrm: doctorCrm.trim() || undefined,
       clinic: clinic.trim() || undefined,
@@ -133,12 +122,12 @@ export const AttachPrescriptionModal: React.FC<Props> = ({
         {/* Modal Header */}
         <div className="flex items-start justify-between pb-4 border-b border-border-linen shrink-0">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-calm-sage-light text-calm-sage-dark flex items-center justify-center border border-calm-sage/30 shadow-sm">
+            <div className="w-12 h-12 shrink-0 rounded-2xl bg-calm-sage-light text-calm-sage-dark flex items-center justify-center border border-calm-sage/30 shadow-sm">
               <FileText className="w-6 h-6 stroke-[1.75]" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-full bg-calm-sage-light text-calm-sage-dark">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pr-2">
+                <span className="text-[10px] uppercase font-bold tracking-widest whitespace-nowrap px-2.5 py-0.5 rounded-full bg-calm-sage-light text-calm-sage-dark">
                   Prescrição Médica
                 </span>
                 <span className="text-xs text-ink-muted">
@@ -154,7 +143,7 @@ export const AttachPrescriptionModal: React.FC<Props> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-canvas-sand border border-border-linen hover:bg-surface text-ink-muted hover:text-ink flex items-center justify-center transition-colors"
+            className="w-9 h-9 shrink-0 rounded-full bg-canvas-sand border border-border-linen hover:bg-surface text-ink-muted hover:text-ink flex items-center justify-center transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -208,7 +197,7 @@ export const AttachPrescriptionModal: React.FC<Props> = ({
           </div>
 
           {/* Doctor and Clinic */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-ink-muted mb-1.5">
                 Pediatra / Médico(a)
@@ -295,51 +284,47 @@ export const AttachPrescriptionModal: React.FC<Props> = ({
                 Imagem / Foto Digitalizada da Receita
               </span>
               <span className="text-[10px] text-ink-muted font-normal lowercase">
-                (fotos, scans ou amostras)
+                (opcional)
               </span>
             </label>
 
             <div className="flex flex-col sm:flex-row gap-3 items-center">
               {/* Image Preview */}
               <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden border-2 border-border-linen bg-surface relative shrink-0 shadow-sm">
-                <img
-                  src={imageUrl}
-                  alt="Pré-visualização da receita"
-                  className="w-full h-full object-cover"
-                />
+                {imageUrl ? (
+                  <img
+                    src={imageUrl}
+                    alt="Pré-visualização da receita"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-ink-light">
+                    <ImageIcon className="w-8 h-8" />
+                  </div>
+                )}
               </div>
 
               {/* Upload or Choose sample */}
               <div className="flex-1 space-y-2 w-full">
-                <div className="flex items-center gap-2">
-                  <label className="cursor-pointer px-3.5 py-2 rounded-xl bg-surface border border-border-linen text-ink text-xs font-semibold hover:bg-canvas-sand flex items-center gap-1.5 transition-all shadow-warm-sm">
-                    <Upload className="w-3.5 h-3.5 text-warm-terracotta" />
-                    <span>Carregar Foto da Receita</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleFileUpload}
-                      className="hidden"
-                    />
-                  </label>
-                  <span className="text-xs text-ink-muted">ou selecione amostra:</span>
-                </div>
-
-                {/* Sample Swatches */}
-                <div className="grid grid-cols-3 gap-2">
-                  {SAMPLE_PRESCRIPTION_IMAGES.map((sample) => (
-                    <button
-                      key={sample.id}
-                      type="button"
-                      onClick={() => setImageUrl(sample.url)}
-                      className={`text-[10px] p-1.5 rounded-xl border text-left truncate transition-all ${
-                        imageUrl === sample.url
-                          ? 'bg-surface border-calm-sage ring-2 ring-calm-sage/30 text-ink font-semibold'
-                          : 'bg-surface/50 border-border-linen text-ink-muted hover:bg-surface'
-                      }`}
+                <div className="flex flex-wrap items-center gap-2">
+                  {[
+                    { label: 'Tirar foto', camera: true },
+                    { label: 'Escolher foto', camera: false },
+                  ].map(({ label, camera }) => (
+                    <label
+                      key={label}
+                      className="cursor-pointer px-3.5 py-2 rounded-xl bg-surface border border-border-linen text-ink text-xs font-semibold hover:bg-canvas-sand flex items-center gap-1.5 transition-all shadow-warm-sm"
                     >
-                      {sample.label}
-                    </button>
+                      <Upload className="w-3.5 h-3.5 text-warm-terracotta" />
+                      <span>{label}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        capture={camera ? 'environment' : undefined}
+                        onChange={handleFileUpload}
+                        className="sr-only"
+                      />
+                    </label>
                   ))}
                 </div>
               </div>

@@ -1,0 +1,191 @@
+# Segurança: procura segredos (código e .env), pacotes maliciosos ou adulterados, dependências
+# vulneráveis, padrões perigosos no código, workflows do GitHub inseguros e rotas sem proteção.
+# Versão Node/TypeScript. Em outra stack, a skill seguranca troca os comandos de cada passo
+# (veja references/stacks.md), mantendo os mesmos jobs e nomes de passo.
+#
+# Funciona de dois jeitos:
+#   - sozinho: roda em todo PR (bloco pull_request abaixo);
+#   - dentro do quality gate: o workflow quality-gate chama este arquivo (workflow_call) e junta o
+#     resultado com as outras verificações. Nesse caso a skill setup-quality-gate apaga o bloco
+#     pull_request, para a segurança não rodar duas vezes.
+#
+# Instalado pela skill seguranca. Arquivo protegido: mudanças passam por revisão humana.
+name: seguranca
+
+on:
+  # QG_SOZINHA_INICIO: a skill setup-quality-gate apaga daqui até QG_SOZINHA_FIM
+  pull_request:
+    # Sem filtro de branch: PR aberto em cima de outro PR também precisa passar aqui.
+    types: [opened, synchronize, reopened, ready_for_review]
+  # QG_SOZINHA_FIM
+  workflow_call:
+    secrets:
+      GITLEAKS_LICENSE:
+        required: false
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  # Chamado pelo gate, github.workflow é o nome do gate; o prefixo evita colidir com o grupo dele.
+  group: seguranca-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  seguranca:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false # o token não fica salvo no git do runner
+          fetch-depth: 0 # Gitleaks e Semgrep comparam com a branch principal
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: __NODE_VERSION__
+          cache: ${{ hashFiles('**/package-lock.json') != '' && 'npm' || '' }}
+          cache-dependency-path: '**/package-lock.json'
+
+      # Raiz, várias pastas, npm, Java ou os dois: os passos abaixo só rodam onde há o que conferir.
+      - name: Achar as dependências do projeto
+        id: pacotes
+        run: node .github/seguranca/pacotes.mjs achar
+
+      # 1. Segredos
+
+      - name: Arquivos .env fora do repositório
+        run: |
+          ENVS=$(git ls-files | grep -E '(^|/)\.env(\..+)?$' | grep -vE '\.(exemplo|example|sample|template)$' || true)
+          if [ -n "$ENVS" ]; then
+            echo "::error::Arquivo .env commitado (tire do git e troque as credenciais que estavam nele): $ENVS"
+            exit 1
+          fi
+          git check-ignore -q .env || { echo "::error::O .gitignore não ignora .env. Acrescente a linha .env (e .env.*, com !.env.exemplo)."; exit 1; }
+
+      - name: Segredos no código (Gitleaks)
+        if: ${{ !cancelled() }}
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2.3.9
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }} # só organização precisa (licença gratuita)
+
+      # 2. Cadeia de pacotes: por onde código malicioso entra sem ninguém escrever
+
+      - name: Instalar dependências sem rodar scripts de instalação
+        id: deps
+        if: ${{ !cancelled() && steps.pacotes.outputs.npm != '' }}
+        env:
+          PASTAS: ${{ steps.pacotes.outputs.npm }}
+        run: | # npm ci falha também se o lockfile não bate com o package.json
+          while IFS= read -r p; do echo "== $p"; (cd "$p" && npm ci --ignore-scripts); done <<< "$PASTAS"
+
+      - name: Lockfile só aponta para o registro oficial, por HTTPS e com hash
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        env:
+          PASTAS: ${{ steps.pacotes.outputs.npm }}
+        run: |
+          while IFS= read -r p; do
+            npx --yes lockfile-lint@5.1.1 --path "$p/package-lock.json" --type npm --allowed-hosts npm --validate-https --validate-integrity
+          done <<< "$PASTAS"
+
+      - name: Assinaturas e procedência dos pacotes (npm audit signatures)
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        env:
+          PASTAS: ${{ steps.pacotes.outputs.npm }}
+        run: |
+          while IFS= read -r p; do echo "== $p"; (cd "$p" && npm audit signatures); done <<< "$PASTAS"
+
+      - name: Pacotes maliciosos conhecidos e, fora do npm, vulnerabilidade crítica (OSV)
+        if: ${{ !cancelled() && steps.pacotes.outputs.osv != '' }}
+        env:
+          ARQUIVOS: ${{ steps.pacotes.outputs.osv }}
+        run: |
+          mkdir -p reports
+          curl -sSfL -o "$RUNNER_TEMP/osv-scanner" \
+            https://github.com/google/osv-scanner/releases/download/v2.8.0/osv-scanner_linux_amd64
+          echo "8ef2f8645e489d8801cfa658c6e7baca2a51e8972170a09e80bedd4ccb768494  $RUNNER_TEMP/osv-scanner" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/osv-scanner"
+          ARGS=(); while IFS= read -r f; do ARGS+=(--lockfile "$f"); done <<< "$ARQUIVOS"
+          set +e
+          "$RUNNER_TEMP/osv-scanner" scan source "${ARGS[@]}" --format json --output-file reports/osv.json
+          codigo=$?
+          set -e
+          # 0 = nada achado, 1 = achou vulnerabilidade, 128 = nenhum pacote; outro código = não conseguiu consultar
+          if [ "$codigo" -eq 128 ]; then echo "::warning::O OSV não achou pacote nos arquivos: $ARQUIVOS"; exit 0; fi
+          [ "$codigo" -le 1 ] || { echo "::error::O OSV não respondeu (código $codigo). Rode de novo."; exit 1; }
+          node .github/seguranca/pacotes.mjs osv reports/osv.json
+
+      - name: Pacotes novos no PR (scripts de instalação, versão recém-publicada, nome imitado)
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.pacotes.outputs.npm != '' }}
+        env:
+          PASTAS: ${{ steps.pacotes.outputs.npm }}
+        run: |
+          mapfile -t LOCKS < <(sed 's#$#/package-lock.json#' <<< "$PASTAS")
+          node .github/seguranca/pacotes-novos.mjs __DEFAULT_BRANCH__ "${LOCKS[@]}"
+
+      - name: Vulnerabilidades conhecidas (crítica bloqueia)
+        if: ${{ !cancelled() && steps.pacotes.outputs.npm != '' }}
+        env:
+          PASTAS: ${{ steps.pacotes.outputs.npm }}
+        run: |
+          while IFS= read -r p; do echo "== $p"; (cd "$p" && npm audit --audit-level=critical); done <<< "$PASTAS"
+
+      - name: Vulnerabilidades conhecidas (alta só avisa)
+        if: ${{ !cancelled() && steps.pacotes.outputs.npm != '' }}
+        env:
+          PASTAS: ${{ steps.pacotes.outputs.npm }}
+        run: |
+          while IFS= read -r p; do (cd "$p" && npm audit --audit-level=high) || echo "::warning::Há vulnerabilidades altas nas dependências de $p."; done <<< "$PASTAS"
+
+      # 3. Código
+
+      - name: Análise estática de segurança (Semgrep, só achados novos)
+        if: ${{ !cancelled() }}
+        run: >
+          pipx run semgrep scan --error --metrics=off
+          __SEMGREP_CONFIGS__
+          --baseline-commit origin/__DEFAULT_BRANCH__
+
+      # 4. Workflows do GitHub: action não fixada, permissão demais, pull_request_target,
+      #    injeção de texto do PR em comando. Só os workflows que o PR mexeu, achado alto bloqueia.
+
+      - name: Workflows alterados (zizmor)
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ARQS=$(git diff --name-only --diff-filter=AM origin/__DEFAULT_BRANCH__...HEAD -- '.github/workflows/*.yml' '.github/workflows/*.yaml' '.github/actions/**' || true)
+          if [ -z "$ARQS" ]; then echo "Nenhum workflow alterado."; exit 0; fi
+          # shellcheck disable=SC2086
+          pipx run zizmor==1.33.1 --min-severity high --format github $ARQS
+
+      # 5. Acesso
+
+      - name: Java para o teste de autorização
+        if: ${{ !cancelled() && steps.pacotes.outputs.java == 'true' && hashFiles('__AUTHZ_FILES__') != '' }}
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: '__JAVA_VERSION__'
+
+      - name: Teste de autorização (toda rota exige login)
+        if: ${{ !cancelled() && steps.deps.outcome != 'failure' && hashFiles('__AUTHZ_FILES__') != '' }}
+        run: __AUTHZ_TEST_CMD__
+
+  # Revisão de segurança por IA (opcional). Usa a sua chave de API da Anthropic.
+  # Para ligar: crie o secret ANTHROPIC_API_KEY e tire os comentários abaixo. Comece só comentando
+  # no PR; quando confiar nos resultados, faça o job falhar em achado grave.
+  # Confira os parâmetros na documentação: https://github.com/anthropics/claude-code-security-review
+  # Dentro do gate: declare ANTHROPIC_API_KEY em workflow_call.secrets (como o GITLEAKS_LICENSE),
+  # passe o secret no job seguranca do quality-gate.yml e dê pull-requests: write a esse job.
+  # revisao-ia:
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+  #       with:
+  #         fetch-depth: 2
+  #     - uses: anthropics/claude-code-security-review@0c6a49f1fa56a1d472575da86a94dbc1edb78eda # main em 18/12/2026
+  #       with:
+  #         claude-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+  #         comment-pr: true

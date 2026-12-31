@@ -25,7 +25,7 @@ export const DailyScheduleCard: React.FC = () => {
         {/* Header with Luxury Typography */}
         <div className="flex items-center justify-between pb-4 border-b border-border-linen mb-5">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-calm-slate-light text-calm-slate-dark flex items-center justify-center border border-calm-slate/20">
+            <div className="w-10 h-10 shrink-0 rounded-2xl bg-calm-slate-light text-calm-slate-dark flex items-center justify-center border border-calm-slate/20">
               <GraduationCap className="w-5 h-5 stroke-[1.75]" />
             </div>
             <div>

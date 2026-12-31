@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 
 export const MemoriesView: React.FC = () => {
-  const { memories, milestones, artworks, addMemory, addArtwork, selectedChildId, activeChild } =
+  const { memories, milestones, artworks, addMemory, addArtwork, selectedChildId, targetChildId, activeChild } =
     useFamily();
 
   const [activeSection, setActiveSection] = useState<'feed' | 'marcos' | 'artes'>('feed');
@@ -49,7 +49,7 @@ export const MemoriesView: React.FC = () => {
     e.preventDefault();
     if (!memTitle || !memNarrative) return;
     addMemory({
-      childId: selectedChildId === 'all' ? 'helena' : selectedChildId,
+      childId: targetChildId,
       title: memTitle,
       date: memDate || new Date().toLocaleDateString('pt-BR'),
       narrative: memNarrative,
@@ -66,7 +66,7 @@ export const MemoriesView: React.FC = () => {
     e.preventDefault();
     if (!artTitle) return;
     addArtwork({
-      childId: selectedChildId === 'all' ? 'helena' : selectedChildId,
+      childId: targetChildId,
       title: artTitle,
       date: new Date().toLocaleDateString('pt-BR'),
       technique: artTech || 'Pintura livre',
@@ -81,19 +81,19 @@ export const MemoriesView: React.FC = () => {
   return (
     <div className="space-y-6 sm:space-y-8">
       {/* Header */}
-      <div className="p-6 sm:p-7 rounded-3xl bg-surface border border-border-linen shadow-warm-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="p-6 sm:p-7 rounded-3xl bg-surface border border-border-linen shadow-warm-md flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-warm-peach-light text-warm-terracotta flex items-center justify-center border border-border-peach shadow-sm">
+          <div className="w-12 h-12 shrink-0 rounded-2xl bg-warm-peach-light text-warm-terracotta flex items-center justify-center border border-border-peach shadow-sm">
             <Heart className="w-6 h-6 stroke-[1.75]" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-full bg-warm-peach text-warm-terracotta-dark">
-                Módulo E • Linha do Tempo Afetiva
+              <span className="text-[10px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-full whitespace-nowrap bg-warm-peach text-warm-terracotta-dark">
+                <span className="hidden sm:inline">Módulo E • </span>Linha do Tempo Afetiva
               </span>
             </div>
-            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-ink mt-1">
-              Memórias & Marcos de Vida • {childName}
+            <h2 className="font-serif text-xl sm:text-3xl font-semibold text-ink mt-1">
+              Memórias & Marcos de Vida <span className="whitespace-nowrap">• {childName}</span>
             </h2>
             <p className="text-xs sm:text-sm text-ink-muted">
               Preservação de instantes com significado, marcos do desenvolvimento e mural de artes infantis.
@@ -102,8 +102,8 @@ export const MemoriesView: React.FC = () => {
         </div>
 
         {/* Section Tabs & Add button */}
-        <div className="flex items-center gap-3 self-start md:self-auto">
-          <div className="flex items-center p-1 bg-canvas-sand rounded-2xl border border-border-linen text-xs font-medium">
+        <div className="flex flex-wrap md:flex-nowrap items-center gap-3 self-start xl:self-auto max-w-full">
+          <div className="segmented flex items-center p-1 bg-canvas-sand rounded-2xl border border-border-linen text-xs font-medium">
             <button
               onClick={() => setActiveSection('feed')}
               className={`px-3.5 py-2 rounded-xl transition-all duration-200 ${
@@ -155,19 +155,23 @@ export const MemoriesView: React.FC = () => {
                 {/* Polaroid Frame */}
                 <div className="p-3 bg-surface-subtle border border-border-linen rounded-2xl shadow-warm-sm">
                   <div className="aspect-[4/3] rounded-xl bg-gradient-to-br from-warm-peach-light via-canvas-sand to-calm-sage-light flex items-center justify-center border border-border-linen/80 relative overflow-hidden group">
-                    <div className="text-center p-4">
-                      <div className="w-10 h-10 rounded-full bg-surface/90 mx-auto flex items-center justify-center text-warm-terracotta shadow-warm-sm mb-2 group-hover:scale-110 transition-transform">
-                        <Camera className="w-5 h-5 stroke-[1.75]" />
+                    {mem.imageUrl ? (
+                      <img src={mem.imageUrl} alt={mem.title} className="absolute inset-0 w-full h-full object-cover" />
+                    ) : (
+                      <div className="text-center p-4">
+                        <div className="w-10 h-10 shrink-0 rounded-full bg-surface/90 mx-auto flex items-center justify-center text-warm-terracotta shadow-warm-sm mb-2 group-hover:scale-110 transition-transform">
+                          <Camera className="w-5 h-5 stroke-[1.75]" />
+                        </div>
+                        <span className="font-serif italic text-xs text-ink-muted">Foto do Momento</span>
                       </div>
-                      <span className="font-serif italic text-xs text-ink-muted">Foto do Momento</span>
-                    </div>
+                    )}
 
                     <span className="absolute top-2.5 right-2.5 badge-peach text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full shadow-sm">
                       #{mem.category}
                     </span>
                   </div>
 
-                  <div className="mt-2.5 flex items-center justify-between text-[11px] text-ink-muted font-sans px-1">
+                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[11px] text-ink-muted font-sans px-1">
                     <span className="flex items-center gap-1">
                       <Calendar className="w-3 h-3 text-ink-light" />
                       {mem.date}
@@ -186,9 +190,11 @@ export const MemoriesView: React.FC = () => {
                   <h3 className="font-serif text-base font-semibold text-ink leading-snug">
                     {mem.title}
                   </h3>
-                  <p className="font-serif italic text-xs text-ink-muted leading-relaxed mt-2">
-                    "{mem.narrative}"
-                  </p>
+                  {mem.narrative && (
+                    <p className="font-serif italic text-xs text-ink-muted leading-relaxed mt-2">
+                      "{mem.narrative}"
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -208,7 +214,7 @@ export const MemoriesView: React.FC = () => {
       {/* Section 2: Marcos do Desenvolvimento */}
       {activeSection === 'marcos' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <h3 className="font-serif text-lg font-semibold text-ink flex items-center gap-2">
               <Award className="w-5 h-5 text-calm-sage-dark" />
               <span>Marcos Importantes do Crescimento & Autonomia</span>
@@ -220,7 +226,7 @@ export const MemoriesView: React.FC = () => {
             {filteredMilestones.map((mil) => (
               <div key={mil.id} className="planner-card p-6 flex flex-col justify-between">
                 <div>
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-2">
                     <span className="badge-sage text-[10px] font-semibold px-2.5 py-0.5 rounded-full">
                       {mil.category}
                     </span>
@@ -256,7 +262,7 @@ export const MemoriesView: React.FC = () => {
       {/* Section 3: Mural de Artes */}
       {activeSection === 'artes' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <h3 className="font-serif text-lg font-semibold text-ink flex items-center gap-2">
               <Palette className="w-5 h-5 text-warm-terracotta" />
               <span>Mural de Pinturas, Desenhos & Trabalhos Manuais</span>
@@ -298,7 +304,7 @@ export const MemoriesView: React.FC = () => {
       {/* Modal: Novo Momento */}
       {showMemoryModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/30 backdrop-blur-sm">
-          <div className="w-full max-w-md bg-surface border border-border-linen rounded-3xl p-6 shadow-warm-hover">
+          <div className="w-full max-w-md bg-surface border border-border-linen rounded-3xl p-6 shadow-warm-hover max-h-[92vh] overflow-y-auto">
             <h3 className="font-serif text-xl font-semibold text-ink mb-4">
               Registrar Momento Inesquecível
             </h3>
@@ -400,7 +406,7 @@ export const MemoriesView: React.FC = () => {
       {/* Modal: Nova Arte */}
       {showArtworkModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/30 backdrop-blur-sm">
-          <div className="w-full max-w-md bg-surface border border-border-linen rounded-3xl p-6 shadow-warm-hover">
+          <div className="w-full max-w-md bg-surface border border-border-linen rounded-3xl p-6 shadow-warm-hover max-h-[92vh] overflow-y-auto">
             <h3 className="font-serif text-xl font-semibold text-ink mb-4">
               Registrar Arte Infantil
             </h3>

@@ -1,0 +1,32 @@
+{
+  "id": "2026-12-31-revisao-de-seguranca-e-testes",
+  "titulo": "Revisao de seguranca e testes",
+  "porque": "corrige falhas localizadas de seguranca e acrescenta testes e verificacoes no CI, sem mudar tecnologia nem regra do produto; subiu: sao 9 falhas em login, dados e permissoes, mais testes e verificacoes no CI",
+  "risco": "medio",
+  "tela": false,
+  "novo": false,
+  "temVisual": false,
+  "estado": "feito",
+  "em": "2026-12-31T01:33:35.779Z",
+  "base": "36e68b6652f511a5d6027dc95dc20a4303d5d934",
+  "inicio": 0,
+  "caminho": [
+    "spec",
+    "codigo",
+    "pr"
+  ],
+  "etapas": {
+    "spec": {
+      "em": "2026-12-31T01:46:07.676Z",
+      "arquivo": "openspec/changes/reforca-seguranca-e-testes",
+      "palavras": "Aprovo o plano"
+    },
+    "codigo": {
+      "em": "2026-12-31T01:59:47.055Z"
+    },
+    "pr": {
+      "em": "2026-12-31T02:00:09.645Z",
+      "arquivo": "https://github.com/MathSMB/diario-escolar/pull/1"
+    }
+  }
+}

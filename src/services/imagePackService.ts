@@ -1,3 +1,5 @@
+import { todayIso } from '../utils/date';
+import { saveFile } from '../utils/saveFile';
 import JSZip from 'jszip';
 import * as XLSX from 'xlsx';
 import { FullFamilyData } from './exportService';
@@ -221,17 +223,10 @@ Todos os seus dados são seus por direito, a custo zero e sem aprisionamento tec
 
   // Gera o arquivo ZIP final e dispara download
   const content = await zip.generateAsync({ type: 'blob' });
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = todayIso();
   const zipFilename = `Refugio_Familiar_Arquivos_Completos_${todayStr}.zip`;
 
-  const url = URL.createObjectURL(content);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = zipFilename;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  await saveFile(content, zipFilename);
 
   if (onProgress) {
     onProgress({

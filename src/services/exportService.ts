@@ -1,3 +1,6 @@
+import { toBackupText } from './backup';
+import { todayIso } from '../utils/date';
+import { saveFile } from '../utils/saveFile';
 import * as XLSX from 'xlsx';
 import {
   Child,
@@ -57,7 +60,7 @@ const getChildName = (childId: string | undefined, children: Child[]): string =>
 /**
  * Gera a planilha no formato aberto (.ods), (.xlsx) ou (.csv) com múltiplas abas estruturadas
  */
-export const exportToOpenSpreadsheet = (
+export const exportToOpenSpreadsheet = async (
   data: FullFamilyData,
   format: ExportSpreadsheetFormat = 'ods'
 ) => {
@@ -291,43 +294,19 @@ export const exportToOpenSpreadsheet = (
   const wsNotes = XLSX.utils.json_to_sheet(noteRows);
   XLSX.utils.book_append_sheet(wb, wsNotes, '16. Notas & Recados');
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = todayIso();
   const filename = `Refugio_Familiar_Dados_Completos_${todayStr}.${format}`;
 
-  if (format === 'ods') {
-    XLSX.writeFile(wb, filename, { bookType: 'ods' });
-  } else if (format === 'csv') {
-    // Para CSV exportamos a primeira aba com BOM UTF-8
-    XLSX.writeFile(wb, filename, { bookType: 'csv' });
-  } else {
-    XLSX.writeFile(wb, filename, { bookType: 'xlsx' });
-  }
+  // No CSV vai só a primeira aba
+  const content: ArrayBuffer = XLSX.write(wb, { bookType: format, type: 'array' });
+  await saveFile(new Blob([content]), filename);
 };
 
 /**
  * Gera e baixa o backup completo em arquivo JSON estruturado
  */
-export const exportFullBackupJSON = (data: FullFamilyData) => {
-  const todayStr = new Date().toISOString().split('T')[0];
-  const filename = `Refugio_Familiar_Backup_Geral_${todayStr}.json`;
-  const jsonString = JSON.stringify(
-    {
-      app: 'Refúgio Familiar',
-      version: '1.0.0',
-      exportedAt: new Date().toISOString(),
-      data,
-    },
-    null,
-    2
+export const exportFullBackupJSON = (data: FullFamilyData): Promise<void> =>
+  saveFile(
+    new Blob([toBackupText(data)], { type: 'application/json;charset=utf-8' }),
+    `Refugio_Familiar_Backup_Geral_${todayIso()}.json`
   );
-
-  const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
-};

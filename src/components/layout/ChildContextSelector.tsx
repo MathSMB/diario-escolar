@@ -58,7 +58,7 @@ export const ChildContextSelector: React.FC<Props> = ({
       <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 p-2 bg-canvas-sand/90 border border-border-linen rounded-3xl p-2.5 backdrop-blur-sm shadow-warm-sm">
         {/* Children Pills Scrollable Row */}
         <div className="flex items-center gap-2 overflow-x-auto w-full lg:w-auto pb-1.5 lg:pb-0 scrollbar-none">
-          <span className="text-xs uppercase tracking-widest font-semibold text-ink-muted px-3 flex items-center gap-1.5 shrink-0">
+          <span className="text-xs uppercase tracking-widest font-semibold text-ink-muted px-3 hidden sm:flex items-center gap-1.5 shrink-0">
             <Heart className="w-3.5 h-3.5 text-warm-terracotta" />
             Perfil Ativo:
           </span>
@@ -81,7 +81,7 @@ export const ChildContextSelector: React.FC<Props> = ({
                   className="flex items-center gap-3 px-3.5 py-2 text-left"
                 >
                   <div
-                    className={`w-8 h-8 rounded-full flex items-center justify-center font-serif font-bold text-sm transition-transform duration-300 ${
+                    className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center font-serif font-bold text-sm transition-transform duration-300 ${
                       child.avatarColor
                     } ${isSelected ? 'ring-2 ring-warm-terracotta/40' : ''}`}
                   >
@@ -128,7 +128,7 @@ export const ChildContextSelector: React.FC<Props> = ({
             }`}
           >
             <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center bg-calm-slate/20 text-calm-slate-dark ${
+              className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center bg-calm-slate/20 text-calm-slate-dark ${
                 selectedChildId === 'all' ? 'ring-2 ring-calm-slate/40' : ''
               }`}
             >
@@ -152,7 +152,7 @@ export const ChildContextSelector: React.FC<Props> = ({
             title="Cadastrar novo filho(a)"
           >
             <Plus className="w-4 h-4 text-warm-terracotta" />
-            <span>+ Adicionar Filho(a)</span>
+            <span>Adicionar Filho(a)</span>
           </button>
         </div>
 

@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 
 export const ProductivityView: React.FC = () => {
-  const { notes, tasks, toggleTask, addTask, addNote, togglePinNote, selectedChildId, activeChild } =
+  const { notes, tasks, toggleTask, addTask, addNote, togglePinNote, selectedChildId, targetChildId, activeChild } =
     useFamily();
 
   const [activeTab, setActiveTab] = useState<'tarefas' | 'notas'>('tarefas');
@@ -56,7 +56,7 @@ export const ProductivityView: React.FC = () => {
     e.preventDefault();
     if (!taskTitle) return;
     addTask({
-      childId: selectedChildId === 'all' ? 'helena' : selectedChildId,
+      childId: targetChildId,
       title: taskTitle,
       category: taskCategory,
       priority: taskPriority,
@@ -91,19 +91,19 @@ export const ProductivityView: React.FC = () => {
   return (
     <div className="space-y-6 sm:space-y-8">
       {/* Header */}
-      <div className="p-6 sm:p-7 rounded-3xl bg-surface border border-border-linen shadow-warm-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="p-6 sm:p-7 rounded-3xl bg-surface border border-border-linen shadow-warm-md flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-calm-sage-light text-calm-sage-dark flex items-center justify-center border border-calm-sage/30 shadow-sm">
+          <div className="w-12 h-12 shrink-0 rounded-2xl bg-calm-sage-light text-calm-sage-dark flex items-center justify-center border border-calm-sage/30 shadow-sm">
             <CheckSquare className="w-6 h-6 stroke-[1.75]" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-full bg-calm-sage-light text-calm-sage-dark">
-                Módulo D • Produtividade & Autonomia
+              <span className="text-[10px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-full whitespace-nowrap bg-calm-sage-light text-calm-sage-dark">
+                <span className="hidden sm:inline">Módulo D • </span>Produtividade & Autonomia
               </span>
             </div>
-            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-ink mt-1">
-              Notas & Tarefas Diárias • {childName}
+            <h2 className="font-serif text-xl sm:text-3xl font-semibold text-ink mt-1">
+              Notas & Tarefas Diárias <span className="whitespace-nowrap">• {childName}</span>
             </h2>
             <p className="text-xs sm:text-sm text-ink-muted">
               Listas colaborativas de afazeres, incentivo à autonomia com estrelas e bloco de reflexões pedagógicas.
@@ -112,8 +112,8 @@ export const ProductivityView: React.FC = () => {
         </div>
 
         {/* Tab switcher and Create button */}
-        <div className="flex items-center gap-3 self-start md:self-auto">
-          <div className="flex items-center p-1 bg-canvas-sand rounded-2xl border border-border-linen text-xs font-medium">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 self-start xl:self-auto max-w-full">
+          <div className="segmented flex items-center p-1 bg-canvas-sand rounded-2xl border border-border-linen text-xs font-medium">
             <button
               onClick={() => setActiveTab('tarefas')}
               className={`px-3.5 py-2 rounded-xl transition-all duration-200 ${
@@ -161,7 +161,7 @@ export const ProductivityView: React.FC = () => {
                 }`}
               >
                 <Sparkles className="w-4 h-4 text-warm-terracotta" />
-                <span>Tarefas da Criança (Autonomia)</span>
+                <span>Criança</span>
               </button>
 
               <button
@@ -173,7 +173,7 @@ export const ProductivityView: React.FC = () => {
                 }`}
               >
                 <UserCheck className="w-4 h-4 text-calm-slate" />
-                <span>Tarefas dos Pais</span>
+                <span>Pais</span>
               </button>
 
               <button
@@ -241,7 +241,7 @@ export const ProductivityView: React.FC = () => {
                       : 'bg-canvas-sand text-ink-muted border border-border-linen'
                   }`}
                 >
-                  {task.priority}
+                  {task.priority === 'media' ? 'média' : task.priority}
                 </span>
               </div>
             ))}
@@ -253,8 +253,8 @@ export const ProductivityView: React.FC = () => {
       {activeTab === 'notas' && (
         <div className="space-y-6">
           {/* Tag Filter Pills */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-2">
-            <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider px-2 flex items-center gap-1">
+          <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-2">
+            <span className="text-xs font-semibold text-ink-muted uppercase tracking-wider px-2 flex items-center gap-1 shrink-0 whitespace-nowrap">
               <Tag className="w-3.5 h-3.5" /> Filtrar Marcadores:
             </span>
             {['all', '#comportamento', '#escola', '#saude', '#ideias', '#combinados'].map((tag) => (
@@ -321,7 +321,7 @@ export const ProductivityView: React.FC = () => {
       {/* Modal: Nova Tarefa */}
       {showTaskModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/30 backdrop-blur-sm">
-          <div className="w-full max-w-md bg-surface border border-border-linen rounded-3xl p-6 shadow-warm-hover">
+          <div className="w-full max-w-md bg-surface border border-border-linen rounded-3xl p-6 shadow-warm-hover max-h-[92vh] overflow-y-auto">
             <h3 className="font-serif text-xl font-semibold text-ink mb-4">
               Criar Nova Tarefa
             </h3>
@@ -341,7 +341,7 @@ export const ProductivityView: React.FC = () => {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-ink-muted block mb-1">
                     Responsável:
@@ -372,7 +372,7 @@ export const ProductivityView: React.FC = () => {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="text-xs font-semibold text-ink-muted block mb-1">
                     Horário / Período:
@@ -424,7 +424,7 @@ export const ProductivityView: React.FC = () => {
       {/* Modal: Nova Nota */}
       {showNoteModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/30 backdrop-blur-sm">
-          <div className="w-full max-w-md bg-surface border border-border-linen rounded-3xl p-6 shadow-warm-hover">
+          <div className="w-full max-w-md bg-surface border border-border-linen rounded-3xl p-6 shadow-warm-hover max-h-[92vh] overflow-y-auto">
             <h3 className="font-serif text-xl font-semibold text-ink mb-4">
               Nova Reflexão / Anotação
             </h3>

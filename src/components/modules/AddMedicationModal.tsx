@@ -8,6 +8,7 @@ import {
   AlertTriangle,
 } from 'lucide-react';
 import { Medication } from '../../types';
+import { isoToBr, todayIso } from '../../utils/date';
 
 interface Props {
   isOpen: boolean;
@@ -25,7 +26,7 @@ export const AddMedicationModal: React.FC<Props> = ({
   const [name, setName] = useState('');
   const [dosage, setDosage] = useState('');
   const [intervalHours, setIntervalHours] = useState(8);
-  const [startDate, setStartDate] = useState(new Date().toISOString().split('T')[0]);
+  const [startDate, setStartDate] = useState(todayIso());
   const [endDate, setEndDate] = useState('');
   const [instructions, setInstructions] = useState('');
   const [nextDoseTime, setNextDoseTime] = useState('14:00');
@@ -37,7 +38,7 @@ export const AddMedicationModal: React.FC<Props> = ({
       setName('');
       setDosage('');
       setIntervalHours(8);
-      setStartDate(new Date().toISOString().split('T')[0]);
+      setStartDate(todayIso());
       setEndDate('');
       setInstructions('');
       setNextDoseTime('14:00');
@@ -59,11 +60,11 @@ export const AddMedicationModal: React.FC<Props> = ({
       return;
     }
 
-    const startFormatted = new Date(startDate).toLocaleDateString('pt-BR');
-    const endFormatted = endDate ? new Date(endDate).toLocaleDateString('pt-BR') : 'Uso contínuo';
+    const startFormatted = isoToBr(startDate);
+    const endFormatted = endDate ? isoToBr(endDate) : 'Uso contínuo';
 
     onSave({
-      childId: targetChildId || 'helena',
+      childId: targetChildId,
       name: name.trim(),
       dosage: dosage.trim(),
       intervalHours: Number(intervalHours) || 8,
@@ -89,7 +90,7 @@ export const AddMedicationModal: React.FC<Props> = ({
         {/* Header */}
         <div className="flex items-start justify-between pb-4 border-b border-border-linen shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-warm-peach/50 text-warm-terracotta-dark flex items-center justify-center border border-warm-peach shadow-sm">
+            <div className="w-11 h-11 shrink-0 rounded-2xl bg-warm-peach/50 text-warm-terracotta-dark flex items-center justify-center border border-warm-peach shadow-sm">
               <Pill className="w-5 h-5 stroke-[1.75]" />
             </div>
             <div>
@@ -105,7 +106,7 @@ export const AddMedicationModal: React.FC<Props> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-canvas-sand border border-border-linen hover:bg-surface text-ink-muted hover:text-ink flex items-center justify-center transition-colors"
+            className="w-8 h-8 shrink-0 rounded-full bg-canvas-sand border border-border-linen hover:bg-surface text-ink-muted hover:text-ink flex items-center justify-center transition-colors"
           >
             <X className="w-4 h-4" />
           </button>

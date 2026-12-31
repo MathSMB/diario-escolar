@@ -12,6 +12,9 @@ import {
   Shield,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useFamily } from '../../context/FamilyContext';
+import { useReminders } from '../../context/ReminderContext';
+import { formatLongDate, getWeekday } from '../../utils/date';
 import { UserProfileModal } from '../auth/UserProfileModal';
 import { DataExportModal } from '../modules/DataExportModal';
 import { AdminDashboardModal } from '../admin/AdminDashboardModal';
@@ -24,6 +27,16 @@ interface Props {
 
 export const PlannerHeader: React.FC<Props> = ({ onOpenSOS, activeChildName }) => {
   const { user, logout } = useAuth();
+  const { schedules, medications, selectedChildId, isDemo } = useFamily();
+  const { upcoming } = useReminders();
+
+  const ofSelected = (item: { childId: string }) =>
+    selectedChildId === 'all' || item.childId === selectedChildId;
+  const classesToday = schedules.filter((s) => ofSelected(s) && s.dayOfWeek === getWeekday()).length;
+  const activeMeds = medications.filter((m) => ofSelected(m) && m.isActive).length;
+  const today = new Date().toDateString();
+  const noticesToday = isDemo ? 3 : upcoming.filter((n) => n.at.toDateString() === today).length;
+
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isExportModalOpen, setIsExportModalOpen] = useState(false);
@@ -58,16 +71,16 @@ export const PlannerHeader: React.FC<Props> = ({ onOpenSOS, activeChildName }) =
                 <h1 className="font-serif text-xl sm:text-2xl lg:text-3xl text-ink font-semibold tracking-tight whitespace-nowrap">
                   Refúgio Familiar
                 </h1>
-                <span className="hidden sm:inline-flex items-center gap-1 text-[11px] font-sans font-medium px-2.5 py-0.5 rounded-full bg-warm-peach-light text-warm-terracotta border border-border-peach whitespace-nowrap">
+                <span className="hidden lg:inline-flex items-center gap-1 text-[11px] font-sans font-medium px-2.5 py-0.5 rounded-full bg-warm-peach-light text-warm-terracotta border border-border-peach whitespace-nowrap">
                   <Sparkles className="w-3 h-3" />
                   Planner Diário
                 </span>
               </div>
               <p className="text-xs sm:text-sm text-ink-muted font-sans flex items-center gap-2 mt-0.5 whitespace-nowrap">
                 <Calendar className="w-3.5 h-3.5 text-calm-sage shrink-0" />
-                <span>Quinta-feira, 19 de Setembro</span>
-                <span className="text-ink-light">•</span>
-                <span className="italic font-serif text-warm-terracotta">
+                <span>{formatLongDate()}</span>
+                <span className="hidden lg:inline text-ink-light">•</span>
+                <span className="hidden lg:inline italic font-serif text-warm-terracotta">
                   {activeChildName === 'Família Unificada' ? 'Visão Geral do Lar' : `Rotina de ${activeChildName}`}
                 </span>
               </p>
@@ -75,24 +88,29 @@ export const PlannerHeader: React.FC<Props> = ({ onOpenSOS, activeChildName }) =
           </div>
 
           {/* Action Pills, Emergency SOS & User Menu */}
-          <div className="flex items-center gap-2 sm:gap-3 self-end md:self-auto">
+          <div className="flex items-center gap-2 sm:gap-3 self-end md:self-auto shrink-0">
             {/* Daily Status Indicator */}
             <div className="hidden xl:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-calm-sage-light text-calm-sage-dark text-xs font-medium border border-calm-sage/30">
               <span className="w-2 h-2 rounded-full bg-calm-sage animate-ping" />
-              <span>Rotina Harmoniosa • 2 aulas, 1 remédio</span>
+              <span>
+                Hoje • {classesToday} {classesToday === 1 ? 'aula' : 'aulas'}, {activeMeds}{' '}
+                {activeMeds === 1 ? 'remédio' : 'remédios'}
+              </span>
             </div>
 
             {/* Notification Bell */}
             <button
               type="button"
               onClick={() => setIsNotificationsOpen(true)}
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-canvas-sand border border-border-linen hover:border-border-peach hover:bg-surface text-ink-muted hover:text-ink flex items-center justify-center transition-all duration-200 shadow-warm-sm relative"
-              title="Central de Lembretes & Avisos (3 pendentes)"
+              className="w-9 h-9 shrink-0 sm:w-10 sm:h-10 rounded-2xl bg-canvas-sand border border-border-linen hover:border-border-peach hover:bg-surface text-ink-muted hover:text-ink flex items-center justify-center transition-all duration-200 shadow-warm-sm relative"
+              title="Central de Lembretes & Avisos"
             >
               <Bell className="w-4 h-4 stroke-[1.75]" />
-              <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-warm-terracotta text-white text-[9px] font-bold flex items-center justify-center border-2 border-surface">
-                3
-              </span>
+              {noticesToday > 0 && (
+                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-warm-terracotta text-white text-[9px] font-bold flex items-center justify-center border-2 border-surface">
+                  {noticesToday}
+                </span>
+              )}
             </button>
 
             {/* Fast Emergency SOS Button (SLA: 1 Click Access) */}
@@ -105,7 +123,7 @@ export const PlannerHeader: React.FC<Props> = ({ onOpenSOS, activeChildName }) =
                 <ShieldAlert className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
               </div>
               <span>Cartão SOS</span>
-              <span className="hidden sm:inline text-[10px] px-1.5 py-0.5 rounded bg-surface/80 text-warm-terracotta-dark uppercase font-bold tracking-wider">
+              <span className="hidden lg:inline text-[10px] px-1.5 py-0.5 rounded bg-surface/80 text-warm-terracotta-dark uppercase font-bold tracking-wider">
                 1 toque
               </span>
             </button>
@@ -126,7 +144,7 @@ export const PlannerHeader: React.FC<Props> = ({ onOpenSOS, activeChildName }) =
                       className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl object-cover border border-border-peach"
                     />
                   ) : (
-                    <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-warm-peach text-warm-terracotta-dark flex items-center justify-center font-serif font-bold text-xs">
+                    <div className="w-7 h-7 shrink-0 sm:w-8 sm:h-8 rounded-xl bg-warm-peach text-warm-terracotta-dark flex items-center justify-center font-serif font-bold text-xs">
                       {user.name.charAt(0).toUpperCase()}
                     </div>
                   )}

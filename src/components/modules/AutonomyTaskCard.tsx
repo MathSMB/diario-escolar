@@ -81,7 +81,7 @@ export const AutonomyTaskCard: React.FC = () => {
         {/* Header with Title and Tabs */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border-linen mb-5">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-calm-sage-light text-calm-sage-dark flex items-center justify-center border border-calm-sage/30">
+            <div className="w-10 h-10 shrink-0 rounded-2xl bg-calm-sage-light text-calm-sage-dark flex items-center justify-center border border-calm-sage/30">
               <CheckSquare className="w-5 h-5 stroke-[1.75]" />
             </div>
             <div>
