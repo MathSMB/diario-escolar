@@ -8,7 +8,7 @@ export const MemoryMomentCard: React.FC = () => {
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-border-linen mb-5">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-warm-peach-light text-warm-terracotta flex items-center justify-center border border-border-peach">
+            <div className="w-10 h-10 shrink-0 rounded-2xl bg-warm-peach-light text-warm-terracotta flex items-center justify-center border border-border-peach">
               <Heart className="w-5 h-5 fill-warm-peach stroke-warm-terracotta" />
             </div>
             <div>
@@ -28,7 +28,7 @@ export const MemoryMomentCard: React.FC = () => {
           {/* Visual Canvas Representation */}
           <div className="relative rounded-2xl overflow-hidden bg-gradient-to-tr from-warm-peach-light via-canvas-sand to-calm-sage-light aspect-[16/9] flex items-center justify-center border border-border-linen/80 group">
             <div className="text-center p-6">
-              <div className="w-12 h-12 rounded-full bg-surface/90 mx-auto flex items-center justify-center text-warm-terracotta shadow-warm-md mb-2 group-hover:scale-110 transition-transform duration-300">
+              <div className="w-12 h-12 shrink-0 rounded-full bg-surface/90 mx-auto flex items-center justify-center text-warm-terracotta shadow-warm-md mb-2 group-hover:scale-110 transition-transform duration-300">
                 <Camera className="w-6 h-6 stroke-[1.5]" />
               </div>
               <span className="font-serif italic text-sm text-ink block">

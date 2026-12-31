@@ -11,8 +11,6 @@ import {
   syncNotices,
 } from '../services/notifications';
 
-const STORAGE_KEY = 'diario_infantil_reminders';
-
 interface ReminderContextType {
   reminders: Reminder[];
   upcoming: Notice[];
@@ -28,10 +26,13 @@ interface ReminderContextType {
 
 const ReminderContext = createContext<ReminderContextType | undefined>(undefined);
 
-const load = (): Reminder[] => {
+const load = (storageKey: string): Reminder[] => {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : DEFAULT_REMINDERS;
+    const raw = localStorage.getItem(storageKey);
+    if (!raw) return DEFAULT_REMINDERS;
+    const saved: Reminder[] = JSON.parse(raw);
+    // Tipos de aviso criados depois entram na lista de quem já tinha avisos salvos
+    return [...saved, ...DEFAULT_REMINDERS.filter((d) => !saved.some((r) => r.id === d.id))];
   } catch {
     return DEFAULT_REMINDERS;
   }
@@ -39,16 +40,17 @@ const load = (): Reminder[] => {
 
 export const ReminderProvider: React.FC<{ children: React.ReactNode }> = ({ children: content }) => {
   const { isAuthenticated, isLoading } = useAuth();
-  const { children, schedules, assessments } = useFamily();
-  const [reminders, setReminders] = useState<Reminder[]>(load);
+  const { children, schedules, assessments, medications, storagePrefix } = useFamily();
+  const storageKey = `${storagePrefix}reminders`;
+  const [reminders, setReminders] = useState<Reminder[]>(() => load(storageKey));
   const [permission, setPermission] = useState<PermissionStatus>('unavailable');
   const [exact, setExact] = useState(true);
   const [syncFailed, setSyncFailed] = useState(false);
   const [resumedAt, setResumedAt] = useState(() => Date.now());
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(reminders));
-  }, [reminders]);
+    localStorage.setItem(storageKey, JSON.stringify(reminders));
+  }, [reminders, storageKey]);
 
   // Ao voltar para o aplicativo, renova o prazo dos avisos e confere a permissão
   useEffect(() => {
@@ -64,8 +66,8 @@ export const ReminderProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, []);
 
   const upcoming = useMemo(
-    () => buildNotices(reminders, { children, schedules, assessments }, new Date(resumedAt)),
-    [reminders, children, schedules, assessments, resumedAt]
+    () => buildNotices(reminders, { children, schedules, assessments, medications }, new Date(resumedAt)),
+    [reminders, children, schedules, assessments, medications, resumedAt]
   );
 
   useEffect(() => {

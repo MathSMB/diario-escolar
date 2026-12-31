@@ -760,7 +760,7 @@ export const INITIAL_NOTES: Note[] = [
     tags: ['Família', 'Farmácia', 'Rotina'],
     isPinned: true,
     createdAt: '17/Set/2026',
-    tagColorClass: 'bg-warm-sage-light text-warm-sage-dark border-warm-sage/40',
+    tagColorClass: 'bg-calm-sage-light text-calm-sage-dark border-calm-sage/40',
   },
   {
     id: 'not-3',

@@ -14,12 +14,14 @@ import { MedicalPrescription } from '../../types';
 interface Props {
   prescription: MedicalPrescription | null;
   onClose: () => void;
+  onShare: () => void;
   onDelete?: (id: string) => void;
 }
 
 export const PrescriptionViewerModal: React.FC<Props> = ({
   prescription,
   onClose,
+  onShare,
   onDelete,
 }) => {
   if (!prescription) return null;
@@ -36,16 +38,16 @@ export const PrescriptionViewerModal: React.FC<Props> = ({
         {/* Modal Header */}
         <div className="flex items-start justify-between pb-4 border-b border-border-linen shrink-0">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-calm-sage-light text-calm-sage-dark flex items-center justify-center border border-calm-sage/30 shadow-sm">
+            <div className="w-12 h-12 shrink-0 rounded-2xl bg-calm-sage-light text-calm-sage-dark flex items-center justify-center border border-calm-sage/30 shadow-sm">
               <FileText className="w-6 h-6 stroke-[1.75]" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-full bg-calm-sage-light text-calm-sage-dark">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pr-2">
+                <span className="text-[10px] uppercase font-bold tracking-widest whitespace-nowrap px-2.5 py-0.5 rounded-full bg-calm-sage-light text-calm-sage-dark">
                   Prescrição Digitalizada
                 </span>
                 {prescription.syncedToVault && (
-                  <span className="text-[10px] text-calm-slate-dark bg-canvas-sand px-2 py-0.5 rounded-full border border-border-linen flex items-center gap-1">
+                  <span className="text-[10px] text-calm-slate-dark bg-canvas-sand px-2 py-0.5 rounded-full border border-border-linen whitespace-nowrap flex items-center gap-1">
                     <Lock className="w-3 h-3 text-calm-sage-dark" />
                     Cofre Familiar
                   </span>
@@ -60,7 +62,7 @@ export const PrescriptionViewerModal: React.FC<Props> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-canvas-sand border border-border-linen hover:bg-surface text-ink-muted hover:text-ink flex items-center justify-center transition-colors"
+            className="w-9 h-9 shrink-0 rounded-full bg-canvas-sand border border-border-linen hover:bg-surface text-ink-muted hover:text-ink flex items-center justify-center transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -85,7 +87,7 @@ export const PrescriptionViewerModal: React.FC<Props> = ({
                 <User className="w-3 h-3 text-calm-sage-dark" />
                 Pediatra / Médico
               </span>
-              <p className="font-serif text-sm font-semibold text-ink mt-0.5 truncate">
+              <p className="font-serif text-sm font-semibold text-ink mt-0.5">
                 {prescription.doctorName || 'Não especificado'}
               </p>
               {prescription.doctorCrm && (
@@ -98,7 +100,7 @@ export const PrescriptionViewerModal: React.FC<Props> = ({
                 <Building2 className="w-3 h-3 text-calm-slate-dark" />
                 Hospital / Local
               </span>
-              <p className="font-serif text-sm font-semibold text-ink mt-0.5 truncate">
+              <p className="font-serif text-sm font-semibold text-ink mt-0.5">
                 {prescription.clinic || 'Consultório Clínico'}
               </p>
             </div>
@@ -137,7 +139,7 @@ export const PrescriptionViewerModal: React.FC<Props> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="pt-3 border-t border-border-linen flex items-center justify-between gap-3">
+        <div className="pt-3 border-t border-border-linen flex flex-wrap items-center justify-between gap-2">
           <div>
             {onDelete && (
               <button
@@ -159,7 +161,7 @@ export const PrescriptionViewerModal: React.FC<Props> = ({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => alert(`Compartilhando prescrição médica de ${prescription.title}...`)}
+              onClick={onShare}
               className="px-3.5 py-2 rounded-2xl bg-canvas-sand hover:bg-surface border border-border-linen text-ink font-sans text-xs font-semibold flex items-center gap-1.5 transition-colors"
             >
               <Share2 className="w-3.5 h-3.5 text-warm-terracotta" />

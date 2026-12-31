@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Backpack, Bell, BellRing, BookOpen, CalendarClock, Plus, Trash2 } from 'lucide-react';
+import { Backpack, Bell, BellRing, BookOpen, CalendarClock, Pill, Plus, Trash2 } from 'lucide-react';
 import { useFamily } from '../../context/FamilyContext';
 import { useReminders } from '../../context/ReminderContext';
 import { sendTestNotice } from '../../services/notifications';
@@ -16,9 +16,10 @@ const DAYS = [
 ];
 
 const KINDS: Record<ReminderKind, { label: string; hint: string; icon: React.ElementType }> = {
-  study: { label: 'Hora de estudar', hint: 'Mostra as provas e trabalhos que estão chegando', icon: BookOpen },
+  study: { label: 'Hora da atividade', hint: 'Mostra as provas e trabalhos que estão chegando', icon: BookOpen },
   exam: { label: 'Prova ou trabalho chegando', hint: 'Segue as datas cadastradas na Escola', icon: CalendarClock },
   backpack: { label: 'Mochila de amanhã', hint: 'Lista o material das aulas do dia seguinte', icon: Backpack },
+  medicine: { label: 'Hora do remédio', hint: 'Segue os remédios com lembrete ativo na Saúde', icon: Pill },
   custom: { label: 'Meu aviso', hint: 'Você escolhe o texto', icon: Bell },
 };
 
@@ -31,6 +32,7 @@ const ReminderCard: React.FC<{ reminder: Reminder }> = ({ reminder }) => {
   const kind = KINDS[reminder.kind];
   const Icon = kind.icon;
   const name = reminder.kind === 'custom' ? reminder.title || kind.label : kind.label;
+  const hasDays = reminder.kind !== 'exam' && reminder.kind !== 'medicine';
   const update = (changes: Partial<Reminder>) => saveReminder({ ...reminder, ...changes });
 
   return (
@@ -75,13 +77,26 @@ const ReminderCard: React.FC<{ reminder: Reminder }> = ({ reminder }) => {
           )}
 
           <div className="flex flex-wrap items-center gap-2">
-            <input
-              type="time"
-              aria-label={`Horário: ${name}`}
-              value={reminder.time}
-              onChange={(e) => e.target.value && update({ time: e.target.value })}
-              className={fieldClass}
-            />
+            {reminder.kind === 'medicine' ? (
+              <select
+                aria-label="Quando avisar do remédio"
+                value={reminder.minutesBefore ?? 0}
+                onChange={(e) => update({ minutesBefore: Number(e.target.value) })}
+                className={fieldClass}
+              >
+                <option value={0}>Na hora da dose</option>
+                <option value={10}>10 min antes</option>
+                <option value={30}>30 min antes</option>
+              </select>
+            ) : (
+              <input
+                type="time"
+                aria-label={`Horário: ${name}`}
+                value={reminder.time}
+                onChange={(e) => e.target.value && update({ time: e.target.value })}
+                className={fieldClass}
+              />
+            )}
             {reminder.kind === 'exam' && (
               <select
                 aria-label="Quando avisar"
@@ -111,7 +126,7 @@ const ReminderCard: React.FC<{ reminder: Reminder }> = ({ reminder }) => {
             </select>
           </div>
 
-          {reminder.kind !== 'exam' && (
+          {hasDays && (
             <div className="flex gap-1.5" role="group" aria-label={`Dias: ${name}`}>
               {DAYS.map((day, index) => {
                 const selected = reminder.days.includes(index);
@@ -141,7 +156,7 @@ const ReminderCard: React.FC<{ reminder: Reminder }> = ({ reminder }) => {
             </div>
           )}
 
-          {reminder.kind !== 'exam' && reminder.days.length === 0 && (
+          {hasDays && reminder.days.length === 0 && (
             <p className="text-[11px] text-warm-terracotta-dark">Escolha pelo menos um dia.</p>
           )}
         </>
@@ -209,7 +224,7 @@ export const ReminderSettings: React.FC = () => {
       )}
       {permission === 'granted' && !exact && (
         <div className="p-3 rounded-2xl bg-canvas-sand border border-border-linen text-xs text-ink-muted">
-          <p>Os avisos podem chegar com alguns minutos de atraso.</p>
+          <p>Os avisos podem atrasar alguns minutos. Para remédio, libere o horário exato.</p>
           <button
             type="button"
             onClick={allowExact}
@@ -236,7 +251,7 @@ export const ReminderSettings: React.FC = () => {
             id: `custom-${Date.now()}`,
             kind: 'custom',
             enabled: true,
-            time: '18:00',
+            time: '09:00',
             days: [1, 2, 3, 4, 5],
             childId: 'all',
             title: '',

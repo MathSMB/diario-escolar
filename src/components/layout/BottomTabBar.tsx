@@ -30,7 +30,7 @@ export const BottomTabBar: React.FC<Props> = ({ activeTab, onSelectTab, onRegist
         }`}
       >
         <div
-          className={`w-8 h-8 rounded-xl flex items-center justify-center transition-colors ${
+          className={`w-8 h-8 shrink-0 rounded-xl flex items-center justify-center transition-colors ${
             isActive ? 'bg-warm-peach-light' : 'bg-transparent'
           }`}
         >
@@ -56,7 +56,7 @@ export const BottomTabBar: React.FC<Props> = ({ activeTab, onSelectTab, onRegist
           onClick={onRegisterMoment}
           className="flex flex-col items-center justify-center px-2 text-warm-terracotta-dark"
         >
-          <div className="w-12 h-12 -mt-5 rounded-2xl bg-warm-terracotta text-white flex items-center justify-center shadow-warm-md border-4 border-surface">
+          <div className="w-12 h-12 shrink-0 -mt-5 rounded-2xl bg-warm-terracotta text-white flex items-center justify-center shadow-warm-md border-4 border-surface">
             <Camera className="w-5 h-5" />
           </div>
           <span className="text-[10px] font-sans font-semibold tracking-tight">Registrar</span>

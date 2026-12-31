@@ -57,6 +57,10 @@ const INITIAL_DEMO_USERS: RegisteredUser[] = [
   },
 ];
 
+/** Visitante e contas de teste veem a família de exemplo; as demais, a família real. */
+export const isDemoUser = (user: UserSession | null): boolean =>
+  !user || user.authProvider === 'guest' || INITIAL_DEMO_USERS.some((demo) => demo.id === user.id);
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<UserSession | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);

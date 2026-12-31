@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 
 export const ActivitiesView: React.FC = () => {
-  const { activities, socialEvents, toggleSocialEvent, addActivity, selectedChildId, activeChild } =
+  const { activities, socialEvents, toggleSocialEvent, addActivity, selectedChildId, targetChildId, activeChild } =
     useFamily();
 
   const [activeTab, setActiveTab] = useState<'cursos' | 'sociais'>('cursos');
@@ -47,7 +47,7 @@ export const ActivitiesView: React.FC = () => {
     if (!newTitle || !newAddress) return;
 
     addActivity({
-      childId: selectedChildId === 'all' ? 'helena' : selectedChildId,
+      childId: targetChildId,
       title: newTitle,
       category: newCategory,
       daysOfWeek: newDays.split(',').map((d) => d.trim()),
@@ -70,19 +70,19 @@ export const ActivitiesView: React.FC = () => {
   return (
     <div className="space-y-6 sm:space-y-8">
       {/* Header */}
-      <div className="p-6 sm:p-7 rounded-3xl bg-surface border border-border-linen shadow-warm-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="p-6 sm:p-7 rounded-3xl bg-surface border border-border-linen shadow-warm-md flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-warm-peach-light text-warm-terracotta flex items-center justify-center border border-border-peach shadow-sm">
+          <div className="w-12 h-12 shrink-0 rounded-2xl bg-warm-peach-light text-warm-terracotta flex items-center justify-center border border-border-peach shadow-sm">
             <Activity className="w-6 h-6 stroke-[1.75]" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-full bg-warm-peach text-warm-terracotta-dark">
-                Módulo B • Rotina Externa & Social
+              <span className="text-[10px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-full whitespace-nowrap bg-warm-peach text-warm-terracotta-dark">
+                <span className="hidden sm:inline">Módulo B • </span>Rotina Externa & Social
               </span>
             </div>
-            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-ink mt-1">
-              Atividades Extracurriculares & Eventos • {childName}
+            <h2 className="font-serif text-xl sm:text-3xl font-semibold text-ink mt-1">
+              Atividades Extracurriculares & Eventos <span className="whitespace-nowrap">• {childName}</span>
             </h2>
             <p className="text-xs sm:text-sm text-ink-muted">
               Cursos esportivos, artísticos, rotas, contato com professores e agenda de aniversários.
@@ -91,8 +91,8 @@ export const ActivitiesView: React.FC = () => {
         </div>
 
         {/* Action Pills & Tab Toggle */}
-        <div className="flex items-center gap-3 self-start md:self-auto">
-          <div className="flex items-center p-1 bg-canvas-sand rounded-2xl border border-border-linen text-xs font-medium">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-3 self-start xl:self-auto max-w-full">
+          <div className="segmented flex items-center p-1 bg-canvas-sand rounded-2xl border border-border-linen text-xs font-medium">
             <button
               onClick={() => setActiveTab('cursos')}
               className={`px-3.5 py-2 rounded-xl transition-all duration-200 ${
@@ -229,7 +229,7 @@ export const ActivitiesView: React.FC = () => {
             {filteredEvents.map((ev) => (
               <div key={ev.id} className="planner-card p-6 flex flex-col justify-between space-y-4">
                 <div>
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-2">
                     <span className="badge-peach text-[10px] font-semibold px-2.5 py-0.5 rounded-full">
                       {ev.eventType}
                     </span>
@@ -291,7 +291,7 @@ export const ActivitiesView: React.FC = () => {
       {/* Modal: Nova Atividade */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/30 backdrop-blur-sm">
-          <div className="w-full max-w-lg bg-surface border border-border-linen rounded-3xl p-6 shadow-warm-hover">
+          <div className="w-full max-w-lg bg-surface border border-border-linen rounded-3xl p-6 shadow-warm-hover max-h-[92vh] overflow-y-auto">
             <h3 className="font-serif text-xl font-semibold text-ink mb-4">
               Cadastrar Atividade Extracurricular
             </h3>

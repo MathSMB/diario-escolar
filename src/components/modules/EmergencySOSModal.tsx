@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { sosText } from '../../utils/healthText';
+import { shareText } from '../../utils/saveFile';
 import {
   X,
   ShieldAlert,
@@ -19,6 +21,8 @@ interface Props {
 export const EmergencySOSModal: React.FC<Props> = ({ isOpen, onClose, childName }) => {
   const { activeChild, children, growthRecords } = useFamily();
 
+  const [copied, setCopied] = useState(false);
+
   if (!isOpen) return null;
 
   const currentChild = activeChild || (children.length > 0 ? children[0] : null);
@@ -28,12 +32,21 @@ export const EmergencySOSModal: React.FC<Props> = ({ isOpen, onClose, childName 
   const latestGrowth = growthRecords.find(
     (g) => currentChild && g.childId === currentChild.id
   );
-  const displayWeight = latestGrowth ? `${latestGrowth.weightKg} kg` : '24.2 kg';
+  const displayWeight = latestGrowth ? `${latestGrowth.weightKg} kg` : 'Não informado';
+
+  const handleShare = async () => {
+    if (!currentChild) return;
+    const text = sosText(currentChild, latestGrowth ? displayWeight : undefined);
+    if (await shareText(`Ficha de ${currentChild.name}`, text)) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 3000);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-ink/40 backdrop-blur-sm transition-all duration-300">
       <div
-        className="w-full max-w-2xl bg-surface border border-border-linen rounded-3xl p-5 sm:p-7 shadow-warm-xl relative overflow-hidden animate-in fade-in zoom-in-95 duration-200 max-h-[94vh] flex flex-col"
+        className="w-full max-w-2xl bg-surface border border-border-linen rounded-3xl p-5 sm:p-7 shadow-warm-hover relative overflow-hidden animate-in fade-in zoom-in-95 duration-200 max-h-[94vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Decorative Top Accent Line */}
@@ -76,8 +89,8 @@ export const EmergencySOSModal: React.FC<Props> = ({ isOpen, onClose, childName 
               <span className="text-[10px] sm:text-[11px] text-ink-muted block uppercase font-medium">
                 Tipo Sanguíneo
               </span>
-              <span className="font-serif text-xl sm:text-2xl font-bold text-warm-terracotta mt-0.5 block">
-                {currentChild?.bloodType || 'A +'}
+              <span className="font-serif text-lg sm:text-2xl leading-tight font-bold text-warm-terracotta mt-0.5 block">
+                {currentChild?.bloodType || 'Não informado'}
               </span>
             </div>
 
@@ -85,8 +98,8 @@ export const EmergencySOSModal: React.FC<Props> = ({ isOpen, onClose, childName 
               <span className="text-[10px] sm:text-[11px] text-ink-muted block uppercase font-medium">
                 Idade
               </span>
-              <span className="font-serif text-xl sm:text-2xl font-bold text-ink mt-0.5 block">
-                {currentChild?.age || '7 anos'}
+              <span className="font-serif text-lg sm:text-2xl leading-tight font-bold text-ink mt-0.5 block">
+                {currentChild?.age || 'Não informado'}
               </span>
             </div>
 
@@ -94,7 +107,7 @@ export const EmergencySOSModal: React.FC<Props> = ({ isOpen, onClose, childName 
               <span className="text-[10px] sm:text-[11px] text-ink-muted block uppercase font-medium">
                 Peso Recente
               </span>
-              <span className="font-serif text-xl sm:text-2xl font-bold text-ink mt-0.5 block">
+              <span className="font-serif text-lg sm:text-2xl leading-tight font-bold text-ink mt-0.5 block">
                 {displayWeight}
               </span>
             </div>
@@ -105,7 +118,7 @@ export const EmergencySOSModal: React.FC<Props> = ({ isOpen, onClose, childName 
                 Convênio
               </span>
               <span className="font-sans text-xs font-semibold text-calm-slate-dark mt-1 block leading-snug line-clamp-2 break-words">
-                {currentChild?.healthInsurance || 'Particular'}
+                {currentChild?.healthInsurance || 'Não informado'}
               </span>
             </div>
           </div>
@@ -121,7 +134,7 @@ export const EmergencySOSModal: React.FC<Props> = ({ isOpen, onClose, childName 
                 {currentChild.allergies.map((allergy, idx) => (
                   <span
                     key={idx}
-                    className="px-3 py-1 rounded-full bg-surface text-warm-terracotta-dark font-semibold text-xs border border-warm-peach shadow-sm inline-flex items-center gap-1.5"
+                    className="px-3 py-1 bg-surface text-warm-terracotta-dark font-semibold text-xs border border-warm-peach shadow-sm rounded-2xl inline-flex items-center gap-1.5"
                   >
                     <span>⚠️</span>
                     <span>{allergy}</span>
@@ -148,11 +161,11 @@ export const EmergencySOSModal: React.FC<Props> = ({ isOpen, onClose, childName 
                   <span className="text-[10px] uppercase font-bold tracking-wider text-calm-sage-dark block">
                     Pediatra Responsável
                   </span>
-                  <h4 className="font-serif text-sm font-semibold text-ink truncate">
-                    {currentChild?.pediatricianName || 'Dra. Beatriz Albuquerque'}
+                  <h4 className="font-serif text-sm font-semibold text-ink">
+                    {currentChild?.pediatricianName || 'Não informado'}
                   </h4>
-                  <p className="text-xs text-ink-muted truncate">
-                    {currentChild?.pediatricianCrm || 'CRM 142.890-SP'}
+                  <p className="text-xs text-ink-muted">
+                    {currentChild?.pediatricianCrm}
                   </p>
                 </div>
               </div>
@@ -181,10 +194,10 @@ export const EmergencySOSModal: React.FC<Props> = ({ isOpen, onClose, childName 
                   <span className="text-[10px] uppercase font-bold tracking-wider text-calm-slate-dark block">
                     Hospital de Referência
                   </span>
-                  <h4 className="font-serif text-sm font-semibold text-ink truncate">
-                    {currentChild?.referenceHospital || 'Hospital Infantil Sabará'}
+                  <h4 className="font-serif text-sm font-semibold text-ink">
+                    {currentChild?.referenceHospital || 'Não informado'}
                   </h4>
-                  <p className="text-xs text-ink-muted truncate">Pronto-Atendimento</p>
+                  <p className="text-xs text-ink-muted">Pronto-Atendimento</p>
                 </div>
               </div>
 
@@ -210,12 +223,13 @@ export const EmergencySOSModal: React.FC<Props> = ({ isOpen, onClose, childName 
         <div className="pt-3.5 mt-3 border-t border-border-linen flex items-center justify-between shrink-0">
           <button
             type="button"
-            onClick={() => alert(`Ficha clínica e contatos de ${displayName} prontos para envio em PDF.`)}
+            onClick={handleShare}
+            disabled={!currentChild}
             className="flex items-center gap-1.5 text-xs text-ink-muted hover:text-ink font-sans transition-colors"
           >
             <FileText className="w-4 h-4 text-warm-terracotta" />
-            <span className="hidden sm:inline">Compartilhar Ficha com Cuidador/Escola (PDF)</span>
-            <span className="sm:hidden">Compartilhar (PDF)</span>
+            <span className="hidden sm:inline">{copied ? 'Ficha copiada' : 'Compartilhar Ficha com Cuidador/Escola'}</span>
+            <span className="sm:hidden">{copied ? 'Copiada' : 'Compartilhar'}</span>
           </button>
 
           <button

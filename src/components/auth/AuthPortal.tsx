@@ -103,7 +103,7 @@ export const AuthPortal: React.FC<Props> = ({
       {/* Background Decor Elements */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
         <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-warm-peach/20 blur-3xl" />
-        <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-warm-sage/15 blur-3xl" />
+        <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-calm-sage/15 blur-3xl" />
       </div>
 
       {/* Top Header Controls */}
@@ -144,7 +144,7 @@ export const AuthPortal: React.FC<Props> = ({
       </div>
 
       {/* Auth Card */}
-      <div className="max-w-md w-full mx-auto my-6 bg-surface border border-border-linen rounded-3xl shadow-warm-card p-6 sm:p-8 relative">
+      <div className="max-w-md w-full mx-auto my-6 bg-surface border border-border-linen rounded-3xl shadow-warm-md p-6 sm:p-8 relative">
         {/* Tab Toggle: Entrar / Criar Conta */}
         <div className="flex bg-canvas-sand p-1 rounded-2xl mb-6 border border-border-linen">
           <button
@@ -370,7 +370,7 @@ export const AuthPortal: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => fillDemoAccount('carlos@refugio.com', 'senha123')}
-              className="px-2.5 py-1.5 bg-warm-sage-light hover:bg-warm-sage/30 border border-warm-sage/40 text-warm-sage-dark rounded-xl text-[11px] font-sans font-medium text-left truncate transition-colors"
+              className="px-2.5 py-1.5 bg-calm-sage-light hover:bg-calm-sage/30 border border-calm-sage/40 text-calm-sage-dark rounded-xl text-[11px] font-sans font-medium text-left truncate transition-colors"
             >
               👨 Papai Carlos
             </button>

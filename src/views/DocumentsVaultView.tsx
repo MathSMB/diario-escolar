@@ -18,7 +18,7 @@ import {
 import { DataExportModal } from '../components/modules/DataExportModal';
 
 export const DocumentsVaultView: React.FC = () => {
-  const { documents, addDocument, selectedChildId, activeChild } = useFamily();
+  const { documents, addDocument, selectedChildId, targetChildId, activeChild } = useFamily();
 
   const [activeFolder, setActiveFolder] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState<string>('');
@@ -49,7 +49,7 @@ export const DocumentsVaultView: React.FC = () => {
     if (!docName) return;
 
     addDocument({
-      childId: selectedChildId === 'all' ? 'helena' : selectedChildId,
+      childId: targetChildId,
       name: docName.endsWith('.pdf') || docName.endsWith('.jpg') ? docName : `${docName}.${docType === 'pdf' ? 'pdf' : 'jpg'}`,
       folderCategory: docFolder,
       fileType: docType,
@@ -71,19 +71,19 @@ export const DocumentsVaultView: React.FC = () => {
   return (
     <div className="space-y-6 sm:space-y-8">
       {/* Header */}
-      <div className="p-6 sm:p-7 rounded-3xl bg-surface border border-border-linen shadow-warm-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="p-6 sm:p-7 rounded-3xl bg-surface border border-border-linen shadow-warm-md flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-calm-slate-light text-calm-slate-dark flex items-center justify-center border border-calm-slate/30 shadow-sm">
+          <div className="w-12 h-12 shrink-0 rounded-2xl bg-calm-slate-light text-calm-slate-dark flex items-center justify-center border border-calm-slate/30 shadow-sm">
             <FolderLock className="w-6 h-6 stroke-[1.75]" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-full bg-calm-slate-light text-calm-slate-dark">
-                Módulo F • Cofre de Documentos & Drive
+              <span className="text-[10px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-full whitespace-nowrap bg-calm-slate-light text-calm-slate-dark">
+                <span className="hidden sm:inline">Módulo F • </span>Cofre de Documentos & Drive
               </span>
             </div>
-            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-ink mt-1">
-              Cofre de Arquivos • {childName}
+            <h2 className="font-serif text-xl sm:text-3xl font-semibold text-ink mt-1">
+              Cofre de Arquivos <span className="whitespace-nowrap">• {childName}</span>
             </h2>
             <p className="text-xs sm:text-sm text-ink-muted">
               Centralização segura de certidões, laudos clínicos, exames, contratos escolares e boletins.
@@ -112,7 +112,7 @@ export const DocumentsVaultView: React.FC = () => {
       </div>
 
       {/* Data Sovereignty & Open Spreadsheet Export Banner */}
-      <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-warm-peach-light/80 to-warm-sage-light/60 border border-border-peach flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-warm-sm">
+      <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-warm-peach-light/80 to-calm-sage-light/60 border border-border-peach flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-warm-sm">
         <div className="flex items-center gap-3.5">
           <div className="p-2.5 bg-surface rounded-2xl border border-border-peach text-warm-terracotta shadow-sm flex-shrink-0">
             <HardDrive className="w-5 h-5" />
@@ -149,7 +149,7 @@ export const DocumentsVaultView: React.FC = () => {
             }`}
           >
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-canvas-sand flex items-center justify-center text-warm-terracotta border border-border-linen">
+              <div className="w-9 h-9 shrink-0 rounded-xl bg-canvas-sand flex items-center justify-center text-warm-terracotta border border-border-linen">
                 <Folder className="w-4 h-4" />
               </div>
               <div>
@@ -157,7 +157,7 @@ export const DocumentsVaultView: React.FC = () => {
                   {f.name}
                 </h4>
                 <span className="text-[10px] text-ink-muted font-sans font-medium">
-                  {f.count} arquivos armazenados
+                  {f.count} {f.count === 1 ? 'arquivo' : 'arquivos'}
                 </span>
               </div>
             </div>
@@ -197,8 +197,8 @@ export const DocumentsVaultView: React.FC = () => {
                     <ImageIcon className="w-5 h-5" />
                   )}
                 </div>
-                <div>
-                  <h4 className="font-sans font-semibold text-sm text-ink leading-tight">
+                <div className="min-w-0">
+                  <h4 className="font-sans font-semibold text-sm text-ink leading-tight [overflow-wrap:anywhere]">
                     {doc.name}
                   </h4>
                   <span className="text-[11px] text-ink-muted font-mono block mt-0.5">
@@ -240,11 +240,11 @@ export const DocumentsVaultView: React.FC = () => {
           <div className="w-full max-w-2xl bg-surface border border-border-linen rounded-3xl p-6 sm:p-8 shadow-warm-hover relative">
             <div className="flex items-start justify-between pb-4 border-b border-border-linen mb-6">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-2xl bg-warm-peach-light text-warm-terracotta flex items-center justify-center">
+                <div className="w-10 h-10 shrink-0 rounded-2xl bg-warm-peach-light text-warm-terracotta flex items-center justify-center">
                   {previewFile.fileType === 'pdf' ? <FileText className="w-5 h-5" /> : <ImageIcon className="w-5 h-5" />}
                 </div>
-                <div>
-                  <h3 className="font-serif text-lg font-semibold text-ink">
+                <div className="min-w-0">
+                  <h3 className="font-serif text-lg font-semibold text-ink [overflow-wrap:anywhere]">
                     {previewFile.name}
                   </h3>
                   <span className="text-xs text-ink-muted">
@@ -255,7 +255,7 @@ export const DocumentsVaultView: React.FC = () => {
 
               <button
                 onClick={() => setPreviewFile(null)}
-                className="w-8 h-8 rounded-full bg-canvas-sand flex items-center justify-center text-ink-muted hover:text-ink"
+                className="w-8 h-8 shrink-0 rounded-full bg-canvas-sand flex items-center justify-center text-ink-muted hover:text-ink"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -284,7 +284,7 @@ export const DocumentsVaultView: React.FC = () => {
       {/* Modal: Upload de Documento */}
       {showUploadModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/30 backdrop-blur-sm">
-          <div className="w-full max-w-md bg-surface border border-border-linen rounded-3xl p-6 shadow-warm-hover">
+          <div className="w-full max-w-md bg-surface border border-border-linen rounded-3xl p-6 shadow-warm-hover max-h-[92vh] overflow-y-auto">
             <h3 className="font-serif text-xl font-semibold text-ink mb-4">
               Enviar Documento para o Cofre
             </h3>

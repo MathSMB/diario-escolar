@@ -47,12 +47,12 @@ export const FamilyManagerModal: React.FC<Props> = ({
         {/* Modal Header */}
         <div className="flex items-start justify-between pb-4 border-b border-border-linen">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-warm-peach/40 text-warm-terracotta-dark flex items-center justify-center border border-warm-peach shadow-sm">
+            <div className="w-12 h-12 shrink-0 rounded-2xl bg-warm-peach/40 text-warm-terracotta-dark flex items-center justify-center border border-warm-peach shadow-sm">
               <Users className="w-6 h-6 stroke-[1.75]" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-full bg-warm-terracotta text-white">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pr-2">
+                <span className="text-[10px] uppercase font-bold tracking-widest whitespace-nowrap px-2.5 py-0.5 rounded-full bg-warm-terracotta text-white">
                   Família & Perfis
                 </span>
                 <span className="text-xs text-ink-muted">
@@ -68,7 +68,7 @@ export const FamilyManagerModal: React.FC<Props> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-canvas-sand border border-border-linen hover:bg-surface text-ink-muted hover:text-ink flex items-center justify-center transition-colors"
+            className="w-9 h-9 shrink-0 rounded-full bg-canvas-sand border border-border-linen hover:bg-surface text-ink-muted hover:text-ink flex items-center justify-center transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -76,7 +76,7 @@ export const FamilyManagerModal: React.FC<Props> = ({
 
         {/* List of Children */}
         <div className="flex-1 overflow-y-auto pr-1 py-4 space-y-3.5">
-          <div className="flex items-center justify-between px-1">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-1">
             <span className="text-xs uppercase font-semibold tracking-wider text-ink-muted flex items-center gap-1.5">
               <Heart className="w-3.5 h-3.5 text-warm-terracotta" />
               Filhos Registrados no Planner
@@ -108,7 +108,7 @@ export const FamilyManagerModal: React.FC<Props> = ({
                 >
                   <div className="flex items-center gap-3.5">
                     <div
-                      className={`w-12 h-12 rounded-2xl flex items-center justify-center font-serif font-bold text-lg border border-border-linen shadow-sm ${child.avatarColor}`}
+                      className={`w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center font-serif font-bold text-lg border border-border-linen shadow-sm ${child.avatarColor}`}
                     >
                       {child.initials || child.name.charAt(0)}
                     </div>
@@ -210,14 +210,14 @@ export const FamilyManagerModal: React.FC<Props> = ({
         </div>
 
         {/* Footer */}
-        <div className="pt-3 border-t border-border-linen flex items-center justify-between">
+        <div className="pt-3 border-t border-border-linen flex items-center justify-between gap-3">
           <button
             type="button"
             onClick={() => {
               onSelectChild('all');
               onClose();
             }}
-            className="text-xs text-ink-muted hover:text-ink font-sans underline underline-offset-4"
+            className="text-xs text-left whitespace-normal text-ink-muted hover:text-ink font-sans underline underline-offset-4"
           >
             Selecionar Visão Geral da Família Unificada
           </button>

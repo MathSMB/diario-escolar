@@ -5,6 +5,7 @@ import { Notice } from './reminders';
 export type PermissionStatus = 'granted' | 'denied' | 'prompt' | 'unavailable';
 
 const TEST_ID = 999_999;
+const BACKUP_ID = 999_998;
 
 /** Os avisos só tocam no aplicativo instalado; no navegador dá apenas para configurar. */
 export const canNotify = Capacitor.isNativePlatform();
@@ -31,7 +32,7 @@ let queue: Promise<void> = Promise.resolve();
 
 const replaceAll = async (notices: Notice[]) => {
   const { notifications: pending } = await LocalNotifications.getPending();
-  const old = pending.filter((n) => n.id !== TEST_ID);
+  const old = pending.filter((n) => n.id < BACKUP_ID);
   if (old.length) await LocalNotifications.cancel({ notifications: old.map(({ id }) => ({ id })) });
   if (!notices.length) return;
   // Pedir horário exato sem ter a permissão abriria as configurações do Android a cada agendamento
@@ -54,6 +55,21 @@ export const syncNotices = (notices: Notice[]): Promise<void> => {
   const run = queue.then(() => replaceAll(notices));
   queue = run.catch(() => undefined);
   return run;
+};
+
+/** Avisa que a cópia da semana foi feita, se a pessoa permitiu notificações. */
+export const announceBackup = async () => {
+  if ((await getPermission()) !== 'granted') return;
+  await LocalNotifications.schedule({
+    notifications: [
+      {
+        id: BACKUP_ID,
+        title: 'Backup da semana feito',
+        body: 'Guardado em Documentos › Refugio Familiar.',
+        isExactNotification: false,
+      },
+    ],
+  });
 };
 
 export const sendTestNotice = async () => {

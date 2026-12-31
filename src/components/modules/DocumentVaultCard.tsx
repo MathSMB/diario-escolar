@@ -53,7 +53,7 @@ export const DocumentVaultCard: React.FC = () => {
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-border-linen mb-5">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-calm-slate-light text-calm-slate-dark flex items-center justify-center border border-calm-slate/30">
+            <div className="w-10 h-10 shrink-0 rounded-2xl bg-calm-slate-light text-calm-slate-dark flex items-center justify-center border border-calm-slate/30">
               <Folder className="w-5 h-5 stroke-[1.75]" />
             </div>
             <div>
@@ -80,7 +80,7 @@ export const DocumentVaultCard: React.FC = () => {
                 className="p-3.5 rounded-2xl bg-canvas-sand/60 border border-border-linen hover:bg-surface hover:shadow-warm-sm transition-all duration-200 cursor-pointer group"
               >
                 <div className="flex items-center justify-between mb-2">
-                  <div className="w-8 h-8 rounded-xl bg-surface border border-border-linen flex items-center justify-center text-ink-muted group-hover:text-warm-terracotta transition-colors">
+                  <div className="w-8 h-8 shrink-0 rounded-xl bg-surface border border-border-linen flex items-center justify-center text-ink-muted group-hover:text-warm-terracotta transition-colors">
                     <Icon className="w-4 h-4" />
                   </div>
                   <span className="text-[10px] font-mono text-ink-muted bg-surface px-1.5 py-0.5 rounded border border-border-linen">

@@ -33,24 +33,24 @@ export const LandingReceptionView: React.FC<Props> = ({
       {/* Background Ambience */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden -z-10">
         <div className="absolute -top-40 -left-40 w-[500px] h-[500px] rounded-full bg-warm-peach/25 blur-3xl" />
-        <div className="absolute top-1/3 -right-40 w-[500px] h-[500px] rounded-full bg-warm-sage/20 blur-3xl" />
+        <div className="absolute top-1/3 -right-40 w-[500px] h-[500px] rounded-full bg-calm-sage/20 blur-3xl" />
         <div className="absolute -bottom-40 left-1/3 w-[500px] h-[500px] rounded-full bg-border-peach/30 blur-3xl" />
       </div>
 
       {/* Top Floating Glass Navigation */}
-      <header className="w-full bg-surface/80 backdrop-blur-md border-b border-border-linen px-4 sm:px-8 py-3.5 transition-all">
-        <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
+      <header className="w-full bg-surface/80 backdrop-blur-md border-b border-border-linen px-3 sm:px-8 py-3.5 transition-all">
+        <div className="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-4">
           
           {/* Logo */}
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-canvas-sand border border-border-peach flex items-center justify-center text-warm-terracotta shadow-warm-sm">
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div className="w-10 h-10 shrink-0 rounded-2xl bg-canvas-sand border border-border-peach flex items-center justify-center text-warm-terracotta shadow-warm-sm">
               <BookOpen className="w-5 h-5 stroke-[1.5]" />
             </div>
             <div>
-              <span className="font-serif text-xl sm:text-2xl font-bold tracking-tight text-ink block leading-none">
+              <span className="font-serif text-lg sm:text-2xl font-bold tracking-tight text-ink block leading-none">
                 Refúgio Familiar
               </span>
-              <span className="text-[10px] font-sans text-ink-muted tracking-wider uppercase">
+              <span className="hidden sm:inline text-[10px] font-sans text-ink-muted tracking-wider uppercase">
                 Santuário Digital do Lar
               </span>
             </div>
@@ -71,7 +71,7 @@ export const LandingReceptionView: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => onOpenAuth('login')}
-              className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-2xl border border-border-linen hover:bg-surface text-xs sm:text-sm font-sans font-medium text-ink transition-all shadow-warm-sm"
+              className="flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-2xl border border-border-linen hover:bg-surface text-xs sm:text-sm font-sans font-medium text-ink transition-all shadow-warm-sm"
             >
               <LogIn className="w-3.5 h-3.5 text-warm-terracotta" />
               <span>Entrar</span>
@@ -96,7 +96,7 @@ export const LandingReceptionView: React.FC<Props> = ({
         {/* HERO SECTION */}
         <section className="text-center max-w-3xl mx-auto space-y-6 pt-4">
           
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-warm-peach-light text-warm-terracotta-dark border border-border-peach text-xs font-sans font-medium shadow-warm-sm animate-in fade-in duration-300">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-2xl sm:rounded-full bg-warm-peach-light text-warm-terracotta-dark border border-border-peach text-xs font-sans font-medium shadow-warm-sm animate-in fade-in duration-300">
             <Sparkles className="w-3.5 h-3.5 text-warm-terracotta" />
             <span>Organização Familiar com Afeto, Serenidade e Custo Zero</span>
           </div>
@@ -133,7 +133,7 @@ export const LandingReceptionView: React.FC<Props> = ({
           {/* Social Proof Mini Bar */}
           <div className="pt-2 flex items-center justify-center gap-6 text-xs text-ink-muted flex-wrap">
             <span className="flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-warm-sage" />
+              <ShieldCheck className="w-4 h-4 text-calm-sage" />
               100% Livre de Anúncios
             </span>
             <span className="flex items-center gap-1.5">
@@ -162,9 +162,9 @@ export const LandingReceptionView: React.FC<Props> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
             
             {/* 1. Saúde e SOS */}
-            <div className="p-6 bg-surface border border-border-linen hover:border-border-peach rounded-3xl shadow-warm-card hover:shadow-warm-hover transition-all duration-300 flex flex-col justify-between">
+            <div className="p-6 bg-surface border border-border-linen hover:border-border-peach rounded-3xl shadow-warm-md hover:shadow-warm-hover transition-all duration-300 flex flex-col justify-between">
               <div className="space-y-3">
-                <div className="w-12 h-12 rounded-2xl bg-warm-peach-light text-warm-terracotta flex items-center justify-center shadow-sm">
+                <div className="w-12 h-12 shrink-0 rounded-2xl bg-warm-peach-light text-warm-terracotta flex items-center justify-center shadow-sm">
                   <ShieldAlert className="w-6 h-6" />
                 </div>
                 <h3 className="font-serif text-lg font-bold text-ink">
@@ -181,9 +181,9 @@ export const LandingReceptionView: React.FC<Props> = ({
             </div>
 
             {/* 2. Educação e Rotina */}
-            <div className="p-6 bg-surface border border-border-linen hover:border-border-peach rounded-3xl shadow-warm-card hover:shadow-warm-hover transition-all duration-300 flex flex-col justify-between">
+            <div className="p-6 bg-surface border border-border-linen hover:border-border-peach rounded-3xl shadow-warm-md hover:shadow-warm-hover transition-all duration-300 flex flex-col justify-between">
               <div className="space-y-3">
-                <div className="w-12 h-12 rounded-2xl bg-warm-sage-light text-warm-sage-dark flex items-center justify-center shadow-sm">
+                <div className="w-12 h-12 shrink-0 rounded-2xl bg-calm-sage-light text-calm-sage-dark flex items-center justify-center shadow-sm">
                   <GraduationCap className="w-6 h-6" />
                 </div>
                 <h3 className="font-serif text-lg font-bold text-ink">
@@ -193,16 +193,16 @@ export const LandingReceptionView: React.FC<Props> = ({
                   Grade semanal de aulas, avaliações acadêmicas, reuniões de professores e lista de materiais para nunca esquecer uniformes ou cadernos.
                 </p>
               </div>
-              <div className="mt-4 pt-4 border-t border-border-linen/80 text-[11px] text-warm-sage-dark font-medium flex items-center gap-1">
+              <div className="mt-4 pt-4 border-t border-border-linen/80 text-[11px] text-calm-sage-dark font-medium flex items-center gap-1">
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 <span>Cálculo automático de horários</span>
               </div>
             </div>
 
             {/* 3. Soberania e Formato Aberto */}
-            <div className="p-6 bg-surface border border-border-linen hover:border-border-peach rounded-3xl shadow-warm-card hover:shadow-warm-hover transition-all duration-300 flex flex-col justify-between">
+            <div className="p-6 bg-surface border border-border-linen hover:border-border-peach rounded-3xl shadow-warm-md hover:shadow-warm-hover transition-all duration-300 flex flex-col justify-between">
               <div className="space-y-3">
-                <div className="w-12 h-12 rounded-2xl bg-calm-slate-light text-calm-slate-dark flex items-center justify-center shadow-sm">
+                <div className="w-12 h-12 shrink-0 rounded-2xl bg-calm-slate-light text-calm-slate-dark flex items-center justify-center shadow-sm">
                   <FolderArchive className="w-6 h-6" />
                 </div>
                 <h3 className="font-serif text-lg font-bold text-ink">
@@ -219,9 +219,9 @@ export const LandingReceptionView: React.FC<Props> = ({
             </div>
 
             {/* 4. Memórias e Afeto */}
-            <div className="p-6 bg-surface border border-border-linen hover:border-border-peach rounded-3xl shadow-warm-card hover:shadow-warm-hover transition-all duration-300 flex flex-col justify-between">
+            <div className="p-6 bg-surface border border-border-linen hover:border-border-peach rounded-3xl shadow-warm-md hover:shadow-warm-hover transition-all duration-300 flex flex-col justify-between">
               <div className="space-y-3">
-                <div className="w-12 h-12 rounded-2xl bg-warm-peach/40 text-warm-terracotta-dark flex items-center justify-center shadow-sm">
+                <div className="w-12 h-12 shrink-0 rounded-2xl bg-warm-peach/40 text-warm-terracotta-dark flex items-center justify-center shadow-sm">
                   <Heart className="w-6 h-6" />
                 </div>
                 <h3 className="font-serif text-lg font-bold text-ink">
@@ -283,7 +283,7 @@ export const LandingReceptionView: React.FC<Props> = ({
         </section>
 
         {/* BOTTOM CTA BANNER */}
-        <section className="p-8 sm:p-12 rounded-3xl bg-gradient-to-br from-warm-terracotta to-warm-terracotta-dark text-surface text-center space-y-5 shadow-warm-xl">
+        <section className="p-8 sm:p-12 rounded-3xl bg-gradient-to-br from-warm-terracotta to-warm-terracotta-dark text-surface text-center space-y-5 shadow-warm-hover">
           <h2 className="font-serif text-2xl sm:text-4xl font-bold tracking-tight">
             Comece hoje mesmo a cuidar do que mais importa.
           </h2>

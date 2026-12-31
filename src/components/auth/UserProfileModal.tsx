@@ -70,7 +70,7 @@ export const UserProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-surface w-full max-w-lg rounded-3xl border border-border-linen shadow-warm-xl overflow-hidden animate-in zoom-in-95 duration-200">
+      <div className="bg-surface w-full max-w-lg rounded-3xl border border-border-linen shadow-warm-hover overflow-hidden animate-in zoom-in-95 duration-200">
         {/* Header */}
         <div className="px-6 py-4 border-b border-border-linen flex items-center justify-between bg-canvas-sand/60">
           <div className="flex items-center gap-2.5">
@@ -102,7 +102,7 @@ export const UserProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
                   className="w-16 h-16 rounded-2xl object-cover border-2 border-border-peach shadow-warm-sm"
                 />
               ) : (
-                <div className="w-16 h-16 rounded-2xl bg-warm-terracotta-light/30 border-2 border-border-peach flex items-center justify-center text-warm-terracotta text-2xl font-serif font-bold">
+                <div className="w-16 h-16 shrink-0 rounded-2xl bg-warm-terracotta-light/30 border-2 border-border-peach flex items-center justify-center text-warm-terracotta text-2xl font-serif font-bold">
                   {user.name.charAt(0).toUpperCase()}
                 </div>
               )}
@@ -188,19 +188,19 @@ export const UserProfileModal: React.FC<Props> = ({ isOpen, onClose }) => {
           </div>
 
           {/* Metadata Footer Box */}
-          <div className="p-3 bg-canvas-sand/30 border border-border-linen rounded-2xl flex items-center justify-between text-[11px] text-ink-muted">
+          <div className="p-3 bg-canvas-sand/30 border border-border-linen rounded-2xl flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-[11px] text-ink-muted">
             <span className="flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5 text-ink-light" />
               Membro desde {new Date(user.createdAt).toLocaleDateString('pt-BR')}
             </span>
             <span className="flex items-center gap-1.5">
-              <Shield className="w-3.5 h-3.5 text-warm-sage" />
+              <Shield className="w-3.5 h-3.5 text-calm-sage" />
               Sessão Ativa e Segura
             </span>
           </div>
 
           {/* Actions */}
-          <div className="pt-2 flex items-center justify-between gap-3 border-t border-border-linen">
+          <div className="pt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border-linen">
             <button
               type="button"
               onClick={handleLogout}

@@ -245,8 +245,10 @@ O aplicativo usa o mesmo código da versão web, empacotado com o Capacitor. É 
 
 ```bash
 npm run android                          # compila a web e copia para a pasta android/
-cd android && ./gradlew assembleDebug    # gera app/build/outputs/apk/debug/app-debug.apk
+cd android && ./gradlew assembleRelease  # gera app/build/outputs/apk/release/app-release.apk
 ```
+
+A assinatura usa `android/keystore.properties` e o arquivo `.keystore`, que ficam fora do repositório. Sem a mesma chave, o celular não aceita a atualização.
 
 Os avisos são agendados no próprio celular para os próximos 30 dias e renovados sempre que o aplicativo é aberto.
 

@@ -25,6 +25,11 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { nextDoseLabel } from '../utils/doses';
+import { monthsSince } from '../utils/date';
+import { prescriptionText } from '../utils/healthText';
+import { shareText } from '../utils/saveFile';
+import { GrowthChart } from '../components/modules/GrowthChart';
 import { AttachPrescriptionModal } from '../components/modules/AttachPrescriptionModal';
 import { AddMedicationModal } from '../components/modules/AddMedicationModal';
 import { PrescriptionViewerModal } from '../components/modules/PrescriptionViewerModal';
@@ -33,8 +38,10 @@ import { MedicalPrescription, Medication } from '../types';
 
 export const HealthView: React.FC = () => {
   const {
+    children,
     activeChild,
     selectedChildId,
+    targetChildId,
     medications,
     prescriptions,
     medicationLogs,
@@ -106,17 +113,24 @@ export const HealthView: React.FC = () => {
     setTimeout(() => setToastMessage(null), 3500);
   };
 
+  const growthChild = children.find((c) => c.id === targetChildId);
+
+  const handleShare = async (presc: MedicalPrescription) => {
+    const childOf = children.find((c) => c.id === presc.childId)?.name ?? '';
+    if (await shareText(presc.title, prescriptionText(presc, childOf))) triggerToast('Receita copiada!');
+  };
+
   const handleSaveGrowth = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newHeight || !newWeight) return;
     addGrowthRecord({
-      childId: selectedChildId === 'all' ? 'helena' : selectedChildId,
+      childId: targetChildId,
       date: new Date().toLocaleDateString('pt-BR'),
-      ageMonths: 88,
-      ageDisplay: 'Atual',
+      ageMonths: growthChild ? monthsSince(growthChild.birthDate) : 0,
+      ageDisplay: growthChild?.age || 'Atual',
       heightCm: Number(newHeight),
       weightKg: Number(newWeight),
-      percentileText: 'Percentil 65 (OMS)',
+      percentileText: '',
       notes: newNotes || 'Medição registrada na rotina.',
     });
     setNewHeight('');
@@ -130,14 +144,14 @@ export const HealthView: React.FC = () => {
     e.preventDefault();
     if (!newSpec || !newDoc) return;
     addAppointment({
-      childId: selectedChildId === 'all' ? 'helena' : selectedChildId,
+      childId: targetChildId,
       specialty: newSpec,
       doctorName: newDoc,
-      clinic: 'Consultório Clínico',
+      clinic: '',
       date: newAppDate || new Date().toLocaleDateString('pt-BR'),
-      time: '14:00',
+      time: '',
       diagnosis: newDiag || 'Avaliação médica realizada.',
-      prescriptions: ['Orientações gerais de saúde'],
+      prescriptions: [],
     });
     setNewSpec('');
     setNewDoc('');
@@ -168,19 +182,19 @@ export const HealthView: React.FC = () => {
       )}
 
       {/* Header */}
-      <div className="p-6 sm:p-7 rounded-3xl bg-surface border border-border-linen shadow-warm-md flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="p-6 sm:p-7 rounded-3xl bg-surface border border-border-linen shadow-warm-md flex flex-col xl:flex-row xl:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-2xl bg-calm-sage-light text-calm-sage-dark flex items-center justify-center border border-calm-sage/30 shadow-sm">
+          <div className="w-12 h-12 shrink-0 rounded-2xl bg-calm-sage-light text-calm-sage-dark flex items-center justify-center border border-calm-sage/30 shadow-sm">
             <HeartPulse className="w-6 h-6 stroke-[1.75]" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[10px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-full bg-calm-sage-light text-calm-sage-dark">
-                Módulo C • Saúde & Cuidados Preventivos
+              <span className="text-[10px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-full whitespace-nowrap bg-calm-sage-light text-calm-sage-dark">
+                <span className="hidden sm:inline">Módulo C • </span>Saúde & Cuidados Preventivos
               </span>
             </div>
-            <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-ink mt-1">
-              Prontuário & Bem-Estar • {childName}
+            <h2 className="font-serif text-xl sm:text-3xl font-semibold text-ink mt-1">
+              Prontuário & Bem-Estar <span className="whitespace-nowrap">• {childName}</span>
             </h2>
             <p className="text-xs sm:text-sm text-ink-muted">
               Gestão de doses farmacêuticas, receitas médicas com foto, vacinas e curvas de crescimento.
@@ -189,7 +203,7 @@ export const HealthView: React.FC = () => {
         </div>
 
         {/* Section Tabs */}
-        <div className="flex items-center p-1 bg-canvas-sand rounded-2xl border border-border-linen text-xs font-medium self-start md:self-auto max-w-full overflow-x-auto">
+        <div className="segmented flex items-center p-1 bg-canvas-sand rounded-2xl border border-border-linen text-xs font-medium self-start xl:self-auto">
           <button
             onClick={() => setActiveTab('receitas')}
             className={`px-3.5 py-2 rounded-xl transition-all duration-200 ${
@@ -248,7 +262,7 @@ export const HealthView: React.FC = () => {
         <div className="p-4 rounded-2xl bg-warm-peach-light/70 border border-warm-peach flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-warm-sm">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl bg-warm-terracotta text-white flex items-center justify-center font-bold text-sm shrink-0">
-              {activeChild.bloodType}
+              {activeChild.bloodType === 'Não informado' ? '?' : activeChild.bloodType}
             </div>
             <div>
               <span className="text-[10px] uppercase font-bold text-warm-terracotta-dark block">
@@ -263,7 +277,7 @@ export const HealthView: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2 self-start sm:self-auto text-xs font-medium">
-            <span className="text-ink-muted">Pediatra: {activeChild.pediatricianName}</span>
+            <span className="text-ink-muted">Pediatra: {activeChild.pediatricianName || 'não informado'}</span>
             {activeChild.pediatricianPhone && (
               <a
                 href={`tel:${activeChild.pediatricianPhone.replace(/\D/g, '')}`}
@@ -292,14 +306,14 @@ export const HealthView: React.FC = () => {
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setShowAddMedicationModal(true)}
                 className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-warm-peach/40 hover:bg-warm-peach/70 text-warm-terracotta-dark border border-warm-peach text-xs font-semibold shadow-warm-sm transition-all"
               >
                 <Plus className="w-3.5 h-3.5 text-warm-terracotta" />
-                <span>+ Novo Medicamento</span>
+                <span>Novo Medicamento</span>
               </button>
 
               <button
@@ -317,7 +331,7 @@ export const HealthView: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Active Treatments */}
             <div className="space-y-4">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                 <h4 className="font-serif text-base font-semibold text-ink flex items-center gap-2">
                   <span>Tratamentos Ativos & Posologia</span>
                   <span className="text-xs font-sans text-ink-muted">({filteredMeds.length})</span>
@@ -327,9 +341,9 @@ export const HealthView: React.FC = () => {
               {filteredMeds.length > 0 ? (
                 filteredMeds.map((med) => (
                   <div key={med.id} className="planner-card p-5 space-y-3 relative group">
-                    <div className="flex items-start justify-between">
+                    <div className="flex flex-col-reverse sm:flex-row sm:items-start justify-between gap-2">
                       <div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
                           <span className="badge-peach text-[10px] font-semibold px-2 py-0.5 rounded-full">
                             A cada {med.intervalHours} horas
                           </span>
@@ -349,13 +363,13 @@ export const HealthView: React.FC = () => {
                           {med.name}
                         </h4>
                         <p className="text-xs text-ink-muted mt-0.5">
-                          Dose: <strong className="text-ink font-semibold">{med.dosage}</strong> • Período: {med.startDate} a {med.endDate}
+                          Dose: <strong className="text-ink font-semibold">{med.dosage}</strong> • {med.endDate === 'Uso contínuo' ? `Uso contínuo desde ${med.startDate}` : `Período: ${med.startDate} a ${med.endDate}`}
                         </p>
                       </div>
 
-                      <div className="text-right">
-                        <span className="text-xs font-mono font-medium bg-canvas-sand px-2.5 py-1 rounded-lg border border-border-linen text-warm-terracotta block shadow-sm">
-                          Próx: {med.nextDoseTime}
+                      <div className="self-start sm:text-right shrink-0">
+                        <span className="text-xs whitespace-nowrap font-mono font-medium bg-canvas-sand px-2.5 py-1 rounded-lg border border-border-linen text-warm-terracotta block shadow-sm">
+                          Próx: {nextDoseLabel(med)}
                         </span>
                       </div>
                     </div>
@@ -452,7 +466,7 @@ export const HealthView: React.FC = () => {
               <div>
                 <div className="flex items-center justify-between pb-3 border-b border-border-linen mb-4">
                   <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-2xl bg-warm-peach-light text-warm-terracotta flex items-center justify-center border border-border-peach shadow-sm">
+                    <div className="w-9 h-9 shrink-0 rounded-2xl bg-warm-peach-light text-warm-terracotta flex items-center justify-center border border-border-peach shadow-sm">
                       <Clock className="w-4 h-4" />
                     </div>
                     <div>
@@ -518,7 +532,7 @@ export const HealthView: React.FC = () => {
           <div className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-border-linen">
               <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-calm-sage-light text-calm-sage-dark flex items-center justify-center border border-calm-sage/30">
+                <div className="w-8 h-8 shrink-0 rounded-xl bg-calm-sage-light text-calm-sage-dark flex items-center justify-center border border-calm-sage/30">
                   <FileText className="w-4 h-4" />
                 </div>
                 <div>
@@ -537,7 +551,7 @@ export const HealthView: React.FC = () => {
                 className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-canvas-sand hover:bg-surface border border-border-linen text-ink text-xs font-semibold shadow-warm-sm transition-all self-start sm:self-auto"
               >
                 <Plus className="w-3.5 h-3.5 text-warm-terracotta" />
-                <span>+ Anexar Receita</span>
+                <span>Anexar Receita</span>
               </button>
             </div>
 
@@ -621,7 +635,7 @@ export const HealthView: React.FC = () => {
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
-                        onClick={() => alert(`Compartilhando receita: ${presc.title}`)}
+                        onClick={() => handleShare(presc)}
                         className="p-1.5 rounded-lg text-ink-muted hover:text-ink hover:bg-canvas-sand transition-colors"
                         title="Compartilhar Ficha"
                       >
@@ -653,7 +667,7 @@ export const HealthView: React.FC = () => {
       {/* Tab 2: Carteira de Vacinas */}
       {activeTab === 'vacinas' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <h3 className="font-serif text-lg font-semibold text-ink flex items-center gap-2">
               <Syringe className="w-5 h-5 text-calm-sage-dark" />
               <span>Carteira Digital de Vacinação Infantil</span>
@@ -676,7 +690,7 @@ export const HealthView: React.FC = () => {
                       : 'bg-warm-peach-light/40 border-warm-peach'
                   }`}
                 >
-                  <div className="flex items-center justify-between mb-2">
+                  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-2">
                     <span
                       className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full ${
                         isApplied ? 'badge-sage' : 'badge-peach'
@@ -717,7 +731,7 @@ export const HealthView: React.FC = () => {
       {/* Tab 3: Consultas Médicas */}
       {activeTab === 'consultas' && (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <h3 className="font-serif text-lg font-semibold text-ink flex items-center gap-2">
               <Stethoscope className="w-5 h-5 text-calm-slate-dark" />
               <span>Diário de Consultas & Puericultura</span>
@@ -735,9 +749,9 @@ export const HealthView: React.FC = () => {
           <div className="space-y-4">
             {filteredAppointments.map((app) => (
               <div key={app.id} className="planner-card p-6 space-y-3">
-                <div className="flex items-center justify-between pb-3 border-b border-border-linen">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pb-3 border-b border-border-linen">
                   <div>
-                    <span className="text-xs text-ink-muted">{app.date} às {app.time}</span>
+                    <span className="text-xs text-ink-muted">{app.date}{app.time && ` às ${app.time}`}</span>
                     <h4 className="font-serif text-lg font-semibold text-ink mt-0.5">
                       {app.specialty} • {app.doctorName}
                     </h4>
@@ -783,7 +797,7 @@ export const HealthView: React.FC = () => {
       {/* Tab 4: Curva de Crescimento */}
       {activeTab === 'curva' && (
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <h3 className="font-serif text-lg font-semibold text-ink flex items-center gap-2">
               <Activity className="w-5 h-5 text-calm-sage-dark" />
               <span>Acompanhamento Antropométrico & Curva OMS</span>
@@ -805,36 +819,10 @@ export const HealthView: React.FC = () => {
                   Evolução Histórica da Estatura vs Idade
                 </h4>
                 <p className="text-xs text-ink-muted mb-4">
-                  Curva balizada nos parâmetros oficiais da Organização Mundial da Saúde (OMS).
+                  Altura registrada em cada medição.
                 </p>
 
-                <div className="h-44 w-full bg-canvas-sand/60 rounded-2xl border border-border-linen p-4 relative flex items-end">
-                  <svg className="w-full h-full overflow-visible" viewBox="0 0 400 120" preserveAspectRatio="none">
-                    <path
-                      d="M 0,95 Q 100,75 200,55 T 400,25 L 400,60 Q 300,90 200,105 T 0,115 Z"
-                      fill="#8A9A8C"
-                      fillOpacity="0.15"
-                    />
-                    <path
-                      d="M 0,100 Q 100,80 200,60 T 400,30"
-                      fill="none"
-                      stroke="#778899"
-                      strokeWidth="2"
-                      strokeDasharray="4,4"
-                      opacity="0.6"
-                    />
-                    <path
-                      d="M 0,110 Q 100,85 200,55 T 400,20"
-                      fill="none"
-                      stroke="#BC7C67"
-                      strokeWidth="3"
-                      strokeLinecap="round"
-                    />
-                    <circle cx="0" cy="110" r="5" fill="#FFFFFF" stroke="#BC7C67" strokeWidth="2.5" />
-                    <circle cx="200" cy="55" r="5" fill="#FFFFFF" stroke="#BC7C67" strokeWidth="2.5" />
-                    <circle cx="400" cy="20" r="6" fill="#BC7C67" stroke="#FFFFFF" strokeWidth="2" />
-                  </svg>
-                </div>
+                <GrowthChart records={filteredGrowth} />
               </div>
             </div>
 
@@ -846,11 +834,13 @@ export const HealthView: React.FC = () => {
               <div className="space-y-3">
                 {filteredGrowth.map((gr) => (
                   <div key={gr.id} className="p-3 rounded-2xl bg-canvas-sand/60 border border-border-linen text-xs">
-                    <div className="flex items-center justify-between mb-1">
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 mb-1">
                       <span className="font-semibold text-ink">{gr.date} ({gr.ageDisplay})</span>
-                      <span className="badge-sage text-[10px] px-2 py-0.2 rounded-full">
+                      {gr.percentileText && (
+                        <span className="badge-sage text-[10px] px-2 py-0.2 rounded-full">
                         {gr.percentileText}
                       </span>
+                      )}
                     </div>
                     <div className="flex items-center gap-4 text-ink-muted mt-1">
                       <span>📏 <strong>{gr.heightCm}</strong> cm</span>
@@ -868,14 +858,14 @@ export const HealthView: React.FC = () => {
       <AttachPrescriptionModal
         isOpen={showAttachPrescriptionModal}
         onClose={() => setShowAttachPrescriptionModal(false)}
-        targetChildId={selectedChildId === 'all' ? 'helena' : selectedChildId}
+        targetChildId={targetChildId}
       />
 
       {/* Modal: Novo Medicamento */}
       <AddMedicationModal
         isOpen={showAddMedicationModal}
         onClose={() => setShowAddMedicationModal(false)}
-        targetChildId={selectedChildId === 'all' ? 'helena' : selectedChildId}
+        targetChildId={targetChildId}
         onSave={(newMed) => {
           addMedication(newMed);
           triggerToast(`Tratamento com ${newMed.name} cadastrado com sucesso!`);
@@ -885,6 +875,7 @@ export const HealthView: React.FC = () => {
       {/* Modal: Visualizador Lightbox de Receita Médica */}
       <PrescriptionViewerModal
         prescription={viewingPrescription}
+        onShare={() => viewingPrescription && handleShare(viewingPrescription)}
         onClose={() => setViewingPrescription(null)}
         onDelete={(id) => {
           deletePrescription(id);
@@ -895,7 +886,7 @@ export const HealthView: React.FC = () => {
       {/* Modal: Nova Medição de Crescimento */}
       {showGrowthModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/30 backdrop-blur-sm">
-          <div className="w-full max-w-md bg-surface border border-border-linen rounded-3xl p-6 shadow-warm-hover">
+          <div className="w-full max-w-md bg-surface border border-border-linen rounded-3xl p-6 shadow-warm-hover max-h-[92vh] overflow-y-auto">
             <h3 className="font-serif text-xl font-semibold text-ink mb-4">
               Lançar Medição de Crescimento
             </h3>
@@ -969,7 +960,7 @@ export const HealthView: React.FC = () => {
       {/* Modal: Registrar Consulta */}
       {showAppModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/30 backdrop-blur-sm">
-          <div className="w-full max-w-md bg-surface border border-border-linen rounded-3xl p-6 shadow-warm-hover">
+          <div className="w-full max-w-md bg-surface border border-border-linen rounded-3xl p-6 shadow-warm-hover max-h-[92vh] overflow-y-auto">
             <h3 className="font-serif text-xl font-semibold text-ink mb-4">
               Registrar Consulta Médica
             </h3>

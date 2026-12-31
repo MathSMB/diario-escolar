@@ -13,6 +13,7 @@ import {
   Plus,
   AlertTriangle,
 } from 'lucide-react';
+import { ageText } from '../../utils/date';
 import { Child } from '../../types';
 
 export interface ChildThemeOption {
@@ -106,7 +107,7 @@ export const ChildProfileModal: React.FC<Props> = ({
   const [schoolName, setSchoolName] = useState('');
   const [grade, setGrade] = useState('');
   const [selectedThemeId, setSelectedThemeId] = useState('peach');
-  const [bloodType, setBloodType] = useState('A +');
+  const [bloodType, setBloodType] = useState('Não informado');
   const [allergies, setAllergies] = useState<string[]>([]);
   const [newAllergyInput, setNewAllergyInput] = useState('');
   const [pediatricianName, setPediatricianName] = useState('');
@@ -129,7 +130,7 @@ export const ChildProfileModal: React.FC<Props> = ({
       setAge(initialChild.age || '');
       setSchoolName(initialChild.schoolName || '');
       setGrade(initialChild.grade || '');
-      setBloodType(initialChild.bloodType || 'A +');
+      setBloodType(initialChild.bloodType || 'Não informado');
       setAllergies(initialChild.allergies || []);
       setPediatricianName(initialChild.pediatricianName || '');
       setPediatricianPhone(initialChild.pediatricianPhone || '');
@@ -153,7 +154,7 @@ export const ChildProfileModal: React.FC<Props> = ({
       setSchoolName('');
       setGrade('');
       setSelectedThemeId('peach');
-      setBloodType('A +');
+      setBloodType('Não informado');
       setAllergies([]);
       setPediatricianName('');
       setPediatricianPhone('');
@@ -231,21 +232,21 @@ export const ChildProfileModal: React.FC<Props> = ({
     const payload: Omit<Child, 'id'> = {
       name: name.trim(),
       birthDate: birthDate.trim(),
-      age: age.trim() || 'Idade não informada',
-      schoolName: schoolName.trim() || 'Escola não informada',
-      grade: grade.trim() || 'Série não informada',
+      age: age.trim() || ageText(birthDate) || 'Idade não informada',
+      schoolName: schoolName.trim(),
+      grade: grade.trim(),
       avatarColor: currentTheme.avatarColor,
       accentColor: currentTheme.accentColor,
       initials,
       themeBadge: currentTheme.themeBadge,
       bloodType: bloodType.trim(),
       allergies,
-      pediatricianName: pediatricianName.trim() || 'Não cadastrado',
+      pediatricianName: pediatricianName.trim(),
       pediatricianPhone: pediatricianPhone.trim() || '',
       pediatricianCrm: pediatricianCrm.trim() || '',
-      referenceHospital: referenceHospital.trim() || 'Não cadastrado',
+      referenceHospital: referenceHospital.trim(),
       referenceHospitalPhone: referenceHospitalPhone.trim() || '',
-      healthInsurance: healthInsurance.trim() || 'Não informado',
+      healthInsurance: healthInsurance.trim(),
     };
 
     if (isEditing && initialChild) {
@@ -273,13 +274,13 @@ export const ChildProfileModal: React.FC<Props> = ({
           <div className="flex items-center gap-3.5">
             {/* Dynamic Avatar Preview */}
             <div
-              className={`w-12 h-12 rounded-2xl flex items-center justify-center font-serif font-bold text-xl shadow-warm-sm border border-border-linen transition-all duration-300 ${currentTheme.avatarColor}`}
+              className={`w-12 h-12 shrink-0 rounded-2xl flex items-center justify-center font-serif font-bold text-xl shadow-warm-sm border border-border-linen transition-all duration-300 ${currentTheme.avatarColor}`}
             >
               {initials}
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] uppercase font-bold tracking-widest px-2.5 py-0.5 rounded-full bg-warm-peach/60 text-warm-terracotta-dark">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 pr-2">
+                <span className="text-[10px] uppercase font-bold tracking-widest whitespace-nowrap px-2.5 py-0.5 rounded-full bg-warm-peach/60 text-warm-terracotta-dark">
                   {isEditing ? 'Editar Perfil' : 'Novo Membro da Família'}
                 </span>
                 <span className="text-xs text-ink-muted">Gestão Integral</span>
@@ -293,7 +294,7 @@ export const ChildProfileModal: React.FC<Props> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-full bg-canvas-sand border border-border-linen hover:bg-surface text-ink-muted hover:text-ink flex items-center justify-center transition-colors"
+            className="w-9 h-9 shrink-0 rounded-full bg-canvas-sand border border-border-linen hover:bg-surface text-ink-muted hover:text-ink flex items-center justify-center transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -311,7 +312,7 @@ export const ChildProfileModal: React.FC<Props> = ({
             }`}
           >
             <User className="w-3.5 h-3.5" />
-            <span>Dados Gerais & Escola</span>
+            <span>Dados<span className="hidden sm:inline"> Gerais</span> & Escola</span>
           </button>
           <button
             type="button"
@@ -323,7 +324,7 @@ export const ChildProfileModal: React.FC<Props> = ({
             }`}
           >
             <ShieldAlert className="w-3.5 h-3.5" />
-            <span>Saúde, Alergias & SOS</span>
+            <span>Saúde<span className="hidden sm:inline">, Alergias</span> & SOS</span>
           </button>
         </div>
 
@@ -445,7 +446,7 @@ export const ChildProfileModal: React.FC<Props> = ({
                           className="w-5 h-5 rounded-full shrink-0 border border-border-linen"
                           style={{ backgroundColor: theme.dotColor }}
                         />
-                        <span className="text-xs font-medium text-ink truncate">
+                        <span className="text-xs font-medium text-ink whitespace-normal text-left leading-tight">
                           {theme.name}
                         </span>
                       </button>

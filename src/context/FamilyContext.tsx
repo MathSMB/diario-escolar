@@ -44,6 +44,14 @@ import {
 
 interface FamilyContextType {
   selectedChildId: string;
+  /** Filho que recebe um novo registro: o selecionado ou, na visão da família, o primeiro. */
+  targetChildId: string;
+  /** Onde os dados desta família ficam guardados no aparelho. */
+  storagePrefix: string;
+  /** Contas de demonstração usam a família de exemplo. */
+  isDemo: boolean;
+  /** Verdadeiro quando o aparelho não tem mais espaço para guardar. */
+  saveFailed: boolean;
   setSelectedChildId: (id: string) => void;
   activeChild: Child | undefined;
   children: Child[];
@@ -108,11 +116,12 @@ interface FamilyContextType {
 
 const FamilyContext = createContext<FamilyContextType | undefined>(undefined);
 
-const STORAGE_PREFIX = 'diario_infantil_';
+const DEMO_PREFIX = 'diario_infantil_';
+const FAMILY_PREFIX = 'refugio_familia_';
 
-function loadOrSeed<T>(key: string, seed: T): T {
+function load<T>(storageKey: string, seed: T): T {
   try {
-    const item = localStorage.getItem(STORAGE_PREFIX + key);
+    const item = localStorage.getItem(storageKey);
     if (!item) return seed;
     return JSON.parse(item);
   } catch {
@@ -120,12 +129,30 @@ function loadOrSeed<T>(key: string, seed: T): T {
   }
 }
 
-export const FamilyProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [selectedChildId, setSelectedChildId] = useState<string>('helena');
+export const FamilyProvider: React.FC<{ children: React.ReactNode; isDemo: boolean }> = ({
+  children,
+  isDemo,
+}) => {
+  const storagePrefix = isDemo ? DEMO_PREFIX : FAMILY_PREFIX;
+  const [saveFailed, setSaveFailed] = useState(false);
+
+  // Uma família de verdade começa vazia; só a demonstração vem preenchida
+  const loadOrSeed = <T,>(key: string, seed: T[]): T[] => load(storagePrefix + key, isDemo ? seed : []);
+
+  const save = (key: string, value: unknown) => {
+    try {
+      localStorage.setItem(storagePrefix + key, JSON.stringify(value));
+      setSaveFailed(false);
+    } catch {
+      setSaveFailed(true);
+    }
+  };
+
 
   const [childrenList, setChildrenList] = useState<Child[]>(() =>
     loadOrSeed('children', INITIAL_CHILDREN)
   );
+  const [selectedChildId, setSelectedChildId] = useState<string>(() => childrenList[0]?.id ?? 'all');
   const [schedules, setSchedules] = useState<ClassScheduleItem[]>(() =>
     loadOrSeed('schedules', INITIAL_SCHEDULE)
   );
@@ -188,67 +215,67 @@ export const FamilyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   // Sync to local storage on changes
   useEffect(() => {
-    localStorage.setItem(STORAGE_PREFIX + 'children', JSON.stringify(childrenList));
+    save('children', childrenList);
   }, [childrenList]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_PREFIX + 'schedules', JSON.stringify(schedules));
+    save('schedules', schedules);
   }, [schedules]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_PREFIX + 'medications', JSON.stringify(medications));
+    save('medications', medications);
   }, [medications]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_PREFIX + 'prescriptions', JSON.stringify(prescriptions));
+    save('prescriptions', prescriptions);
   }, [prescriptions]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_PREFIX + 'tasks', JSON.stringify(tasks));
+    save('tasks', tasks);
   }, [tasks]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_PREFIX + 'notes', JSON.stringify(notes));
+    save('notes', notes);
   }, [notes]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_PREFIX + 'medication_logs', JSON.stringify(medicationLogs));
+    save('medication_logs', medicationLogs);
   }, [medicationLogs]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_PREFIX + 'growth_records', JSON.stringify(growthRecords));
+    save('growth_records', growthRecords);
   }, [growthRecords]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_PREFIX + 'memories', JSON.stringify(memories));
+    save('memories', memories);
   }, [memories]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_PREFIX + 'documents', JSON.stringify(documents));
+    save('documents', documents);
   }, [documents]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_PREFIX + 'assessments', JSON.stringify(assessments));
+    save('assessments', assessments);
   }, [assessments]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_PREFIX + 'activities', JSON.stringify(activities));
+    save('activities', activities);
   }, [activities]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_PREFIX + 'social_events', JSON.stringify(socialEvents));
+    save('social_events', socialEvents);
   }, [socialEvents]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_PREFIX + 'vaccines', JSON.stringify(vaccines));
+    save('vaccines', vaccines);
   }, [vaccines]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_PREFIX + 'appointments', JSON.stringify(appointments));
+    save('appointments', appointments);
   }, [appointments]);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_PREFIX + 'artworks', JSON.stringify(artworks));
+    save('artworks', artworks);
   }, [artworks]);
 
   const activeChild = childrenList.find((c) => c.id === selectedChildId);
@@ -524,6 +551,10 @@ export const FamilyProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     <FamilyContext.Provider
       value={{
         selectedChildId,
+        targetChildId: activeChild?.id ?? childrenList[0]?.id ?? '',
+        storagePrefix,
+        isDemo,
+        saveFailed,
         setSelectedChildId,
         activeChild,
         children: childrenList,

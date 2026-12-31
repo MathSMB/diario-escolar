@@ -43,3 +43,26 @@ export const parseDate = (text: string, now = new Date()): Date | null => {
   // Recusa datas que não existem, como 31/02
   return month >= 0 && date.getMonth() === month && date.getDate() === day ? date : null;
 };
+
+/** "2026-10-05", como vem do campo de data, vira "05/10/2026" sem passar por fuso horário. */
+export const isoToBr = (iso: string): string => iso.split('-').reverse().join('/');
+
+/** Data de hoje no fuso do aparelho, no formato do campo de data. */
+export const todayIso = (now = new Date()): string =>
+  [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+
+/** Meses completos desde a data de nascimento. */
+export const monthsSince = (birth: string, now = new Date()): number => {
+  const date = parseDate(birth, now);
+  if (!date) return 0;
+  const months = (now.getFullYear() - date.getFullYear()) * 12 + now.getMonth() - date.getMonth();
+  return Math.max(0, now.getDate() < date.getDate() ? months - 1 : months);
+};
+
+/** "7 anos", "8 meses" ou vazio, a partir da data de nascimento. */
+export const ageText = (birth: string, now = new Date()): string => {
+  if (!parseDate(birth, now)) return '';
+  const months = monthsSince(birth, now);
+  const [amount, one, many] = months < 24 ? [months, 'mês', 'meses'] : [Math.floor(months / 12), 'ano', 'anos'];
+  return `${amount} ${amount === 1 ? one : many}`;
+};

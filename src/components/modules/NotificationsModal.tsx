@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   X,
   Bell,
@@ -9,6 +9,9 @@ import {
   Clock,
   Trash2,
 } from 'lucide-react';
+import { useFamily } from '../../context/FamilyContext';
+import { useReminders } from '../../context/ReminderContext';
+import { Notice } from '../../services/reminders';
 import { ReminderSettings } from './ReminderSettings';
 
 interface Props {
@@ -67,10 +70,35 @@ const INITIAL_NOTIFICATIONS: NotificationItem[] = [
   },
 ];
 
+const toItem = (notice: Notice, index: number): NotificationItem => ({
+  id: `aviso-${index}-${notice.at.getTime()}`,
+  category: notice.kind === 'medicine' ? 'saude' : notice.kind === 'custom' ? 'familia' : 'escola',
+  title: notice.title,
+  description: notice.body,
+  timeText: notice.at.toLocaleString('pt-BR', {
+    weekday: 'long',
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }),
+  childName: '',
+  isRead: false,
+});
+
 export const NotificationsModal: React.FC<Props> = ({ isOpen, onClose }) => {
   const [view, setView] = useState<'list' | 'settings'>('list');
-  const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
+  const { isDemo } = useFamily();
+  const { upcoming } = useReminders();
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [filter, setFilter] = useState<'all' | 'saude' | 'escola' | 'familia'>('all');
+
+  // A demonstração traz avisos de exemplo; uma família de verdade vê os próximos que ela configurou
+  useEffect(() => {
+    if (isOpen) setNotifications(isDemo ? INITIAL_NOTIFICATIONS : upcoming.slice(0, 10).map(toItem));
+    // A lista é montada ao abrir; mudanças enquanto está aberta não devem apagar o que foi lido
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, view]);
 
   if (!isOpen) return null;
 
@@ -108,7 +136,7 @@ export const NotificationsModal: React.FC<Props> = ({ isOpen, onClose }) => {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-ink/40 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-surface w-full max-w-lg rounded-3xl border border-border-linen shadow-warm-xl overflow-hidden max-h-[90vh] flex flex-col animate-in zoom-in-95 duration-200">
+      <div className="bg-surface w-full max-w-lg rounded-3xl border border-border-linen shadow-warm-hover overflow-hidden max-h-[90vh] flex flex-col animate-in zoom-in-95 duration-200">
         
         {/* Header */}
         <div className="px-6 py-4 border-b border-border-linen flex items-center justify-between bg-canvas-sand/60 shrink-0">
@@ -116,18 +144,18 @@ export const NotificationsModal: React.FC<Props> = ({ isOpen, onClose }) => {
             <div className="p-2.5 bg-warm-peach text-warm-terracotta-dark rounded-2xl shadow-sm relative">
               <Bell className="w-5 h-5" />
               {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-warm-terracotta text-white text-[9px] font-bold flex items-center justify-center border border-white">
+                <span className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-warm-terracotta text-white text-[10px] font-bold flex items-center justify-center border border-white">
                   {unreadCount}
                 </span>
               )}
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <h2 className="font-serif text-lg font-bold text-ink">
                   Central de Lembretes &amp; Avisos
                 </h2>
                 {unreadCount > 0 && (
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-sans font-medium bg-warm-peach-light text-warm-terracotta border border-border-peach">
+                  <span className="hidden sm:inline whitespace-nowrap px-2 py-0.5 rounded-full text-[10px] font-sans font-medium bg-warm-peach-light text-warm-terracotta border border-border-peach">
                     {unreadCount} pendentes
                   </span>
                 )}
@@ -147,7 +175,7 @@ export const NotificationsModal: React.FC<Props> = ({ isOpen, onClose }) => {
 
         {/* Avisos recebidos ou configuração */}
         <div className="px-6 pt-3 shrink-0">
-          <div className="flex items-center p-1 bg-canvas-sand rounded-2xl border border-border-linen text-xs font-medium">
+          <div className="segmented flex items-center p-1 bg-canvas-sand rounded-2xl border border-border-linen text-xs font-medium">
             {(['list', 'settings'] as const).map((item) => (
               <button
                 key={item}
@@ -175,7 +203,7 @@ export const NotificationsModal: React.FC<Props> = ({ isOpen, onClose }) => {
         {/* Filter Pills */}
         {view === 'list' && (
           <>
-            <div className="px-6 py-2.5 bg-surface border-b border-border-linen/80 flex items-center justify-between gap-2 overflow-x-auto shrink-0">
+            <div className="px-4 sm:px-6 py-2.5 bg-surface border-b border-border-linen/80 flex items-center justify-between gap-2 overflow-x-auto scrollbar-none shrink-0">
               <div className="flex items-center gap-1.5 text-xs">
                 <button
                   type="button"
@@ -227,9 +255,9 @@ export const NotificationsModal: React.FC<Props> = ({ isOpen, onClose }) => {
             <div className="p-4 sm:p-6 space-y-3 overflow-y-auto flex-1">
               {filteredNotifications.length === 0 ? (
                 <div className="text-center py-10 space-y-2">
-                  <CheckCircle2 className="w-10 h-10 text-warm-sage mx-auto" />
+                  <CheckCircle2 className="w-10 h-10 text-calm-sage mx-auto" />
                   <p className="font-serif text-sm font-semibold text-ink">Nenhum lembrete pendente</p>
-                  <p className="text-xs text-ink-muted">Tudo em perfeita harmonia na rotina da família!</p>
+                  <p className="text-xs text-ink-muted">Os avisos que você configurar aparecem aqui.</p>
                 </div>
               ) : (
                 filteredNotifications.map((item) => (
@@ -256,12 +284,14 @@ export const NotificationsModal: React.FC<Props> = ({ isOpen, onClose }) => {
                           <span className="font-serif text-sm font-bold text-ink">
                             {item.title}
                           </span>
-                          <span className="px-2 py-0.2 rounded-full text-[10px] font-medium bg-canvas-sand border border-border-linen text-ink-muted">
-                            {item.childName}
-                          </span>
+                          {item.childName && (
+                            <span className="px-2 py-0.2 rounded-full text-[10px] font-medium bg-canvas-sand border border-border-linen text-ink-muted">
+                              {item.childName}
+                            </span>
+                          )}
                         </div>
 
-                        <p className="text-xs text-ink-muted leading-relaxed">
+                        <p className="text-xs text-ink-muted leading-relaxed whitespace-pre-line">
                           {item.description}
                         </p>
 

@@ -29,7 +29,7 @@ export const ReflectiveNoteCard: React.FC = () => {
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-border-linen mb-5">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-canvas-sand text-warm-terracotta flex items-center justify-center border border-border-peach">
+            <div className="w-10 h-10 shrink-0 rounded-2xl bg-canvas-sand text-warm-terracotta flex items-center justify-center border border-border-peach">
               <Bookmark className="w-5 h-5 stroke-[1.75]" />
             </div>
             <div>

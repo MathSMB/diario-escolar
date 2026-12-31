@@ -87,7 +87,7 @@ export const QuickMomentModal: React.FC<Props> = ({ isOpen, onClose }) => {
             type="button"
             onClick={onClose}
             aria-label="Fechar"
-            className="w-8 h-8 rounded-full bg-canvas-sand flex items-center justify-center text-ink-muted hover:text-ink"
+            className="w-8 h-8 shrink-0 rounded-full bg-canvas-sand flex items-center justify-center text-ink-muted hover:text-ink"
           >
             <X className="w-4 h-4" />
           </button>

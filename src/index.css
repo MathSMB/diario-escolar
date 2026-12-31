@@ -9,6 +9,24 @@
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
+  /* Ícones nunca são espremidos pelo texto ao lado */
+  svg {
+    flex-shrink: 0;
+  }
+
+  /* Texto de botão e telefone fica em uma linha; blocos dentro do botão quebram normalmente */
+  button,
+  a[href^='tel:'] {
+    white-space: nowrap;
+  }
+  button :where(div, p, h3, h4, h5) {
+    white-space: normal;
+  }
+
+  input {
+    text-overflow: ellipsis;
+  }
+
   /* Refined scrollbar */
   ::-webkit-scrollbar {
     width: 6px;
@@ -71,7 +89,31 @@
     box-shadow: 0 2px 8px 0 rgba(188, 124, 103, 0.2);
   }
 
+  /* Grupo de abas: em telas estreitas rola de lado, sem quebrar o texto */
+  .segmented {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .segmented::-webkit-scrollbar {
+    display: none;
+  }
+  @media (min-width: 1280px) {
+    .segmented {
+      flex-shrink: 0;
+    }
+  }
+  .segmented > button {
+    flex-shrink: 0;
+  }
+
   /* Soft badge pill */
+  .badge-sage,
+  .badge-peach,
+  .badge-slate {
+    white-space: nowrap;
+  }
+
   .badge-sage {
     background-color: #EAF0EB;
     color: #4A634E;
@@ -88,5 +130,14 @@
     background-color: #E9EFF4;
     color: #445A6D;
     border: 1px solid #DCE5ED;
+  }
+}
+
+@layer utilities {
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
   }
 }

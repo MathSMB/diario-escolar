@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useFamily } from '../context/FamilyContext';
 import { getWeekday } from '../utils/date';
+import { nextDoseLabel } from '../utils/doses';
 import {
   GraduationCap,
   Pill,
@@ -130,7 +131,7 @@ export const TodayView: React.FC<Props> = ({ onNavigateTab, onRegisterMoment }) 
       <div>
         <div className="flex items-center justify-between text-xs text-ink-muted mb-1">
           <span className="font-bold text-warm-terracotta-dark font-mono">
-            Próxima Dose: {activeMed.nextDoseTime}
+            Próxima Dose: {nextDoseLabel(activeMed)}
           </span>
           <span className="badge-peach text-[10px] px-2 py-0.2 rounded-full font-medium">
             Farmácia
@@ -200,7 +201,7 @@ export const TodayView: React.FC<Props> = ({ onNavigateTab, onRegisterMoment }) 
               title="Gerenciar todos os membros e perfis da família"
             >
               <Settings className="w-3.5 h-3.5 text-warm-terracotta" />
-              <span className="hidden xs:inline">Gerenciar Família</span>
+              <span className="hidden sm:inline">Gerenciar Família</span>
             </button>
           </div>
         </div>
@@ -227,7 +228,7 @@ export const TodayView: React.FC<Props> = ({ onNavigateTab, onRegisterMoment }) 
               {activeChild ? (
                 <>
                   <span className="font-medium text-ink">
-                    {activeChild.age} • {activeChild.grade || activeChild.schoolName}
+                    {[activeChild.age, activeChild.grade || activeChild.schoolName].filter(Boolean).join(' • ')}
                   </span>
                   <span>—</span>
                 </>
@@ -247,7 +248,7 @@ export const TodayView: React.FC<Props> = ({ onNavigateTab, onRegisterMoment }) 
         {/* Bottom Row: Integrated Child Switcher Pills */}
         <div className="pt-3.5 border-t border-border-linen/80 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0 scrollbar-none">
-            <span className="text-[11px] uppercase tracking-widest font-semibold text-ink-muted px-1 flex items-center gap-1.5 shrink-0">
+            <span className="text-[11px] uppercase tracking-widest font-semibold text-ink-muted px-1 hidden sm:flex items-center gap-1.5 shrink-0">
               <Heart className="w-3.5 h-3.5 text-warm-terracotta" />
               Perfil Ativo:
             </span>
@@ -270,7 +271,7 @@ export const TodayView: React.FC<Props> = ({ onNavigateTab, onRegisterMoment }) 
                     className="flex items-center gap-2.5 px-3 py-1.5 text-left"
                   >
                     <div
-                      className={`w-6 h-6 rounded-full flex items-center justify-center font-serif font-bold text-xs ${child.avatarColor}`}
+                      className={`w-6 h-6 shrink-0 rounded-full flex items-center justify-center font-serif font-bold text-xs ${child.avatarColor}`}
                     >
                       {child.initials || child.name.charAt(0)}
                     </div>
@@ -315,7 +316,7 @@ export const TodayView: React.FC<Props> = ({ onNavigateTab, onRegisterMoment }) 
                   : 'bg-transparent text-ink-muted hover:bg-canvas-sand/60 hover:text-ink border border-transparent'
               }`}
             >
-              <div className="w-6 h-6 rounded-full flex items-center justify-center bg-calm-slate/20 text-calm-slate-dark font-bold text-xs">
+              <div className="w-6 h-6 shrink-0 rounded-full flex items-center justify-center bg-calm-slate/20 text-calm-slate-dark font-bold text-xs">
                 <Users className="w-3.5 h-3.5" />
               </div>
               <div className="text-left">
@@ -339,7 +340,7 @@ export const TodayView: React.FC<Props> = ({ onNavigateTab, onRegisterMoment }) 
               title="Cadastrar novo filho(a)"
             >
               <Plus className="w-3.5 h-3.5 text-warm-terracotta" />
-              <span>+ Filho(a)</span>
+              <span>Filho(a)</span>
             </button>
           </div>
 
@@ -354,29 +355,29 @@ export const TodayView: React.FC<Props> = ({ onNavigateTab, onRegisterMoment }) 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <button
           onClick={() => navigate('education')}
-          className="p-3.5 rounded-2xl bg-surface border border-border-linen hover:border-calm-slate shadow-warm-sm flex items-center gap-3 transition-all text-left group"
+          className="p-3 sm:p-3.5 rounded-2xl bg-surface border border-border-linen hover:border-calm-slate shadow-warm-sm flex items-center gap-2.5 sm:gap-3 transition-all text-left group"
         >
           <div className="w-10 h-10 rounded-xl bg-calm-slate-light text-calm-slate-dark flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
             <GraduationCap className="w-5 h-5" />
           </div>
           <div>
             <span className="text-[11px] text-ink-muted block font-medium">Aulas Hoje</span>
-            <span className="font-serif text-lg font-bold text-ink leading-tight">
-              {todaySchedules.length} Aulas
+            <span className="font-serif text-[15px] sm:text-lg font-bold text-ink leading-tight">
+              {todaySchedules.length} {todaySchedules.length === 1 ? 'Aula' : 'Aulas'}
             </span>
           </div>
         </button>
 
         <button
           onClick={() => navigate('education')}
-          className="p-3.5 rounded-2xl bg-surface border border-border-linen hover:border-calm-sage shadow-warm-sm flex items-center gap-3 transition-all text-left group"
+          className="p-3 sm:p-3.5 rounded-2xl bg-surface border border-border-linen hover:border-calm-sage shadow-warm-sm flex items-center gap-2.5 sm:gap-3 transition-all text-left group"
         >
           <div className="w-10 h-10 rounded-xl bg-canvas-sand text-ink-muted flex items-center justify-center shrink-0">
             <Backpack className="w-5 h-5 text-calm-sage" />
           </div>
           <div>
             <span className="text-[11px] text-ink-muted block font-medium">Mochila</span>
-            <span className="font-serif text-lg font-bold text-ink leading-tight">
+            <span className="font-serif text-[15px] sm:text-lg font-bold text-ink leading-tight">
               {readyMaterialsCount}/{todayMaterials.length} Prontos
             </span>
           </div>
@@ -384,30 +385,30 @@ export const TodayView: React.FC<Props> = ({ onNavigateTab, onRegisterMoment }) 
 
         <button
           onClick={() => navigate('productivity')}
-          className="p-3.5 rounded-2xl bg-surface border border-border-linen hover:border-calm-sage shadow-warm-sm flex items-center gap-3 transition-all text-left group"
+          className="p-3 sm:p-3.5 rounded-2xl bg-surface border border-border-linen hover:border-calm-sage shadow-warm-sm flex items-center gap-2.5 sm:gap-3 transition-all text-left group"
         >
           <div className="w-10 h-10 rounded-xl bg-calm-sage-light text-calm-sage-dark flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
             <CheckSquare className="w-5 h-5" />
           </div>
           <div>
             <span className="text-[11px] text-ink-muted block font-medium">Autonomia</span>
-            <span className="font-serif text-lg font-bold text-ink leading-tight">
-              {pendingChildTasks} Pendentes
+            <span className="font-serif text-[15px] sm:text-lg font-bold text-ink leading-tight">
+              {pendingChildTasks} {pendingChildTasks === 1 ? 'Pendente' : 'Pendentes'}
             </span>
           </div>
         </button>
 
         <button
           onClick={() => navigate('health')}
-          className="p-3.5 rounded-2xl bg-surface border border-border-linen hover:border-warm-peach shadow-warm-sm flex items-center gap-3 transition-all text-left group"
+          className="p-3 sm:p-3.5 rounded-2xl bg-surface border border-border-linen hover:border-warm-peach shadow-warm-sm flex items-center gap-2.5 sm:gap-3 transition-all text-left group"
         >
           <div className="w-10 h-10 rounded-xl bg-warm-peach-light text-warm-terracotta flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
             <Pill className="w-5 h-5" />
           </div>
           <div>
             <span className="text-[11px] text-ink-muted block font-medium">Remédio Ativo</span>
-            <span className="font-serif text-lg font-bold text-warm-terracotta leading-tight">
-              {activeMed ? `Próx: ${activeMed.nextDoseTime}` : 'Nenhum'}
+            <span className="font-serif text-[15px] sm:text-lg font-bold text-warm-terracotta leading-tight">
+              {activeMed ? nextDoseLabel(activeMed) : 'Nenhum'}
             </span>
           </div>
         </button>
@@ -442,8 +443,8 @@ export const TodayView: React.FC<Props> = ({ onNavigateTab, onRegisterMoment }) 
                   className="p-4 rounded-2xl bg-surface border border-border-linen shadow-warm-sm flex flex-col justify-between"
                 >
                   <div>
-                    <div className="flex items-center justify-between text-xs text-ink-muted mb-1">
-                      <span className="font-bold text-ink font-mono">
+                    <div className="flex flex-wrap items-center justify-between gap-1 text-xs text-ink-muted mb-1">
+                      <span className="font-bold text-ink font-mono whitespace-nowrap">
                         {item.startTime} - {item.endTime}
                       </span>
                       <span className="badge-slate text-[10px] px-2 py-0.2 rounded-full font-medium">
@@ -480,7 +481,7 @@ export const TodayView: React.FC<Props> = ({ onNavigateTab, onRegisterMoment }) 
         <div className="planner-card p-6">
           <div className="flex items-center justify-between pb-3 border-b border-border-linen mb-4">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-calm-slate-light text-calm-slate-dark flex items-center justify-center border border-border-linen">
+              <div className="w-8 h-8 shrink-0 rounded-xl bg-calm-slate-light text-calm-slate-dark flex items-center justify-center border border-border-linen">
                 <BookOpen className="w-4 h-4" />
               </div>
               <div>
@@ -526,7 +527,7 @@ export const TodayView: React.FC<Props> = ({ onNavigateTab, onRegisterMoment }) 
         <div className="planner-card p-6">
           <div className="flex items-center justify-between pb-3 border-b border-border-linen mb-4">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-canvas-sand text-calm-sage-dark flex items-center justify-center border border-border-linen">
+              <div className="w-8 h-8 shrink-0 rounded-xl bg-canvas-sand text-calm-sage-dark flex items-center justify-center border border-border-linen">
                 <Backpack className="w-4 h-4 text-calm-sage" />
               </div>
               <div>
@@ -578,7 +579,7 @@ export const TodayView: React.FC<Props> = ({ onNavigateTab, onRegisterMoment }) 
         <div className="planner-card p-6">
           <div className="flex items-center justify-between pb-3 border-b border-border-linen mb-4">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-warm-peach-light text-warm-terracotta flex items-center justify-center border border-border-peach">
+              <div className="w-8 h-8 shrink-0 rounded-xl bg-warm-peach-light text-warm-terracotta flex items-center justify-center border border-border-peach">
                 <Star className="w-4 h-4 fill-warm-peach stroke-warm-terracotta" />
               </div>
               <div>
@@ -646,7 +647,7 @@ export const TodayView: React.FC<Props> = ({ onNavigateTab, onRegisterMoment }) 
         <div className="planner-card p-6">
           <div className="flex items-center justify-between pb-3 border-b border-border-linen mb-4">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-warm-peach-light text-warm-terracotta flex items-center justify-center border border-border-peach">
+              <div className="w-8 h-8 shrink-0 rounded-xl bg-warm-peach-light text-warm-terracotta flex items-center justify-center border border-border-peach">
                 <Camera className="w-4 h-4" />
               </div>
               <div>
