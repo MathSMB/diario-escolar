@@ -268,7 +268,7 @@ export const DocumentsVaultView: React.FC = () => {
                 Visualização Segura do Documento
               </h4>
               <p className="text-xs text-ink-muted max-w-md mt-1 leading-relaxed">
-                Este arquivo está criptografado de ponta a ponta e armazenado no cofre seguro da família.
+                O cofre guarda o nome e a descrição. O arquivo em si ainda não fica salvo aqui.
               </p>
               <div className="mt-4 flex items-center gap-3">
                 <button className="btn-terracotta text-xs py-2 px-4 flex items-center gap-2">

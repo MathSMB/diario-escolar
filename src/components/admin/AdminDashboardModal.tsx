@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useAuth } from '../../context/AuthContext';
+import { isDemoAccount, useAuth } from '../../context/AuthContext';
 import { useFamily } from '../../context/FamilyContext';
 import { getAuditLogs, exportAdminAuditReport, recordAuditLog } from '../../services/adminService';
 import { AuditLogItem, UserRole } from '../../types';
@@ -26,18 +26,18 @@ interface Props {
 
 export const AdminDashboardModal: React.FC<Props> = ({ isOpen, onClose }) => {
   const { user, loginWithEmail } = useAuth();
-  const { children, medications, medicationLogs } = useFamily();
+  const { children, medications, medicationLogs, isDemo } = useFamily();
 
   if (!isOpen) return null;
 
   const [activeTab, setActiveTab] = useState<'metrics' | 'users' | 'audit' | 'system'>('metrics');
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('all');
-  const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>(getAuditLogs());
+  const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>(getAuditLogs(isDemo));
   const [actionSuccess, setActionSuccess] = useState<string | null>(null);
 
   // Recupera lista de usuários do storage
-  const getUsersList = () => {
+  const readAllUsers = () => {
     try {
       const raw = localStorage.getItem(AUTH_CONFIG.storageKeys.usersDatabase);
       return raw ? JSON.parse(raw) : [];
@@ -46,6 +46,9 @@ export const AdminDashboardModal: React.FC<Props> = ({ isOpen, onClose }) => {
     }
   };
 
+  // Quem entra na demonstração, sem senha, não pode ver as contas de verdade
+  const getUsersList = () => readAllUsers().filter((u: { id: string }) => isDemoAccount(u.id) === isDemo);
+
   const [usersList, setUsersList] = useState<any[]>(getUsersList());
 
   // Métricas calculadas
@@ -53,7 +56,7 @@ export const AdminDashboardModal: React.FC<Props> = ({ isOpen, onClose }) => {
   const totalChildren = children.length;
   const totalMeds = medications.length;
   const totalLogsCount = medicationLogs.length;
-  const adherenceRate = '96.4%';
+  const adherenceRate = isDemo ? '96.4%' : 'Sem dados';
 
   const handleExportAdminReport = () => {
     try {
@@ -66,7 +69,7 @@ export const AdminDashboardModal: React.FC<Props> = ({ isOpen, onClose }) => {
         status: 'Sucesso',
         details: 'Download da planilha ODS de auditoria do sistema.',
       });
-      setAuditLogs(getAuditLogs());
+      setAuditLogs(getAuditLogs(isDemo));
       setActionSuccess('Relatório administrativo (.ODS) exportado com sucesso!');
       setTimeout(() => setActionSuccess(null), 4000);
     } catch (err) {
@@ -94,9 +97,9 @@ export const AdminDashboardModal: React.FC<Props> = ({ isOpen, onClose }) => {
   };
 
   const handleRoleChange = (userId: string, newRole: UserRole) => {
-    const updated = usersList.map((u) => (u.id === userId ? { ...u, role: newRole } : u));
-    setUsersList(updated);
+    const updated = readAllUsers().map((u: { id: string }) => (u.id === userId ? { ...u, role: newRole } : u));
     localStorage.setItem(AUTH_CONFIG.storageKeys.usersDatabase, JSON.stringify(updated));
+    setUsersList(getUsersList());
     recordAuditLog({
       actorName: user ? user.name : 'Administrador',
       actorEmail: user ? user.email : 'admin@refugio.local',
@@ -105,7 +108,7 @@ export const AdminDashboardModal: React.FC<Props> = ({ isOpen, onClose }) => {
       status: 'Sucesso',
       details: `Usuário ${userId} atualizado para papel ${newRole}`,
     });
-    setAuditLogs(getAuditLogs());
+    setAuditLogs(getAuditLogs(isDemo));
     setActionSuccess('Papel atualizado com sucesso!');
     setTimeout(() => setActionSuccess(null), 3000);
   };

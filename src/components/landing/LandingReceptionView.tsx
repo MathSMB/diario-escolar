@@ -138,7 +138,7 @@ export const LandingReceptionView: React.FC<Props> = ({
             </span>
             <span className="flex items-center gap-1.5">
               <Lock className="w-4 h-4 text-warm-terracotta" />
-              Criptografia &amp; Privacidade Local
+              Dados guardados no seu aparelho
             </span>
             <span className="flex items-center gap-1.5">
               <Download className="w-4 h-4 text-calm-slate" />

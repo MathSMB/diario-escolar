@@ -119,14 +119,22 @@ const FamilyContext = createContext<FamilyContextType | undefined>(undefined);
 const DEMO_PREFIX = 'diario_infantil_';
 const FAMILY_PREFIX = 'refugio_familia_';
 
-function load<T>(storageKey: string, seed: T): T {
+function load<T>(storageKey: string, seed: T[]): T[] {
+  const item = localStorage.getItem(storageKey);
+  if (!item) return seed;
   try {
-    const item = localStorage.getItem(storageKey);
-    if (!item) return seed;
-    return JSON.parse(item);
+    const list = JSON.parse(item);
+    if (Array.isArray(list)) return list;
   } catch {
-    return seed;
+    // Cai no tratamento abaixo
   }
+  // Guarda o que não deu para ler: a tela vai gravar por cima, e isto ainda pode ser recuperado
+  try {
+    localStorage.setItem(`${storageKey}_corrompido`, item);
+  } catch {
+    console.error(`Sem espaço para guardar ${storageKey} corrompido`);
+  }
+  return seed;
 }
 
 export const FamilyProvider: React.FC<{ children: React.ReactNode; isDemo: boolean }> = ({

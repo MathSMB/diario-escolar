@@ -20,7 +20,6 @@ import { FirstChildCard } from './components/modules/FirstChildCard';
 import { pickFamilyData, runWeeklyBackup } from './services/backup';
 import { LandingReceptionView } from './components/landing/LandingReceptionView';
 import { AuthPortal } from './components/auth/AuthPortal';
-import { AdminDashboardModal } from './components/admin/AdminDashboardModal';
 import { TabType } from './types';
 import { Heart, ShieldCheck, BookOpen } from 'lucide-react';
 
@@ -35,7 +34,6 @@ const AppContent: React.FC = () => {
   const [isMomentOpen, setIsMomentOpen] = useState<boolean>(false);
   const [viewMode, setViewMode] = useState<'landing' | 'auth'>('landing');
   const [authInitialMode, setAuthInitialMode] = useState<'login' | 'register'>('login');
-  const [isAdminOpen, setIsAdminOpen] = useState<boolean>(false);
 
   // Cópia semanal dos dados reais, feita quando o aplicativo é aberto
   useEffect(() => {
@@ -70,21 +68,17 @@ const AppContent: React.FC = () => {
               setViewMode('auth');
             }}
             onEnterGuest={loginAsGuest}
-            onOpenAdmin={() => setIsAdminOpen(true)}
+            onOpenAdmin={() => {
+              setAuthInitialMode('login');
+              setViewMode('auth');
+            }}
           />
         ) : (
           <AuthPortal
             initialMode={authInitialMode}
             onBackToLanding={() => setViewMode('landing')}
-            onOpenAdmin={() => setIsAdminOpen(true)}
           />
         )}
-
-        {/* Global Admin Modal */}
-        <AdminDashboardModal
-          isOpen={isAdminOpen}
-          onClose={() => setIsAdminOpen(false)}
-        />
       </>
     );
   }
@@ -172,7 +166,7 @@ const AppContent: React.FC = () => {
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 whitespace-nowrap">
             <span className="flex items-center gap-1">
               <ShieldCheck className="w-3.5 h-3.5 text-calm-sage" />
-              Privacidade & Criptografia
+              Dados guardados neste aparelho
             </span>
             <span className="hidden lg:inline">•</span>
             <span className="font-serif">Design System Matte &amp; Orgânico</span>

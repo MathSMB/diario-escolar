@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useFamily } from '../context/FamilyContext';
+import { mapLink } from '../utils/links';
 import {
   Activity,
   Calendar,
@@ -159,7 +160,7 @@ export const ActivitiesView: React.FC = () => {
                   </div>
 
                   <a
-                    href={act.routeUrl || `https://maps.google.com/?q=${encodeURIComponent(act.address)}`}
+                    href={mapLink(act.routeUrl, act.address)}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 text-[11px] font-serif italic text-warm-terracotta hover:underline pt-1"

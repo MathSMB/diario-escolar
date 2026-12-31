@@ -49,7 +49,9 @@ export const readBackup = (text: string): Partial<FullFamilyData> => {
     throw new Error('Arquivo de backup inválido');
   }
   const known = Object.keys(STORAGE_KEYS) as (keyof FullFamilyData)[];
-  if (known.some((key) => key in data && !Array.isArray(data[key]))) {
+  const isRecord = (item: unknown) =>
+    typeof item === 'object' && item !== null && typeof (item as { id?: unknown }).id === 'string';
+  if (known.some((key) => key in data && !(Array.isArray(data[key]) && data[key].every(isRecord)))) {
     throw new Error('Arquivo de backup inválido');
   }
   return data;

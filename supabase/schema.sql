@@ -22,7 +22,8 @@ create table public.registros (
   familia_id uuid not null references public.familias (id) on delete cascade,
   tipo text not null check (length(tipo) between 1 and 40),
   id text not null check (length(id) between 1 and 80),
-  dados jsonb not null,
+  -- Cabe uma foto reduzida; barra quem tentar encher o banco
+  dados jsonb not null check (octet_length(dados::text) < 1500000),
   excluido boolean not null default false,
   atualizado_em timestamptz not null default now(),
   atualizado_por uuid default auth.uid(),
@@ -69,6 +70,16 @@ begin
   return alvo;
 end $$;
 
+-- Quem recebeu o código antigo não consegue mais entrar
+create function public.trocar_convite(alvo uuid) returns text
+language plpgsql security definer set search_path = '' as $$
+declare novo text := upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 12));
+begin
+  if not public.sou_da_familia(alvo) then raise exception 'Você não faz parte desta família'; end if;
+  update public.familias set codigo_convite = novo where id = alvo;
+  return novo;
+end $$;
+
 -- Só quem é da família enxerga ou altera qualquer coisa
 alter table public.familias enable row level security;
 alter table public.membros enable row level security;
@@ -87,7 +98,8 @@ grant select on public.familias to authenticated;
 grant select, delete on public.membros to authenticated;
 grant select, insert, update on public.registros to authenticated;
 revoke execute on all functions in schema public from public, anon;
-grant execute on function public.sou_da_familia(uuid), public.criar_familia(text), public.entrar_na_familia(text) to authenticated;
+grant execute on function public.sou_da_familia(uuid), public.criar_familia(text), public.entrar_na_familia(text),
+  public.trocar_convite(uuid) to authenticated;
 
 -- Avisa os outros aparelhos na hora em que algo muda
 alter publication supabase_realtime add table public.registros;

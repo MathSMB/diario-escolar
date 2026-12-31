@@ -58,12 +58,14 @@ const INITIAL_AUDIT_LOGS: AuditLogItem[] = [
   },
 ];
 
-export const getAuditLogs = (): AuditLogItem[] => {
+/** Os registros de exemplo só aparecem na demonstração. */
+export const getAuditLogs = (isDemo = false): AuditLogItem[] => {
+  const initial = isDemo ? INITIAL_AUDIT_LOGS : [];
   try {
     const raw = localStorage.getItem(AUTH_CONFIG.storageKeys.auditLogs);
-    return raw ? JSON.parse(raw) : INITIAL_AUDIT_LOGS;
+    return raw ? JSON.parse(raw) : initial;
   } catch {
-    return INITIAL_AUDIT_LOGS;
+    return initial;
   }
 };
 
