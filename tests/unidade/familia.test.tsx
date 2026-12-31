@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthProvider, useAuth } from '../../src/context/AuthContext';
 import { FamilyProvider, useFamily } from '../../src/context/FamilyContext';
 import { ReminderProvider, useReminders } from '../../src/context/ReminderContext';
+import { pickFamilyData, readBackup, restoreBackup, toBackupText } from '../../src/services/backup';
 import { getAuditLogs, recordAuditLog } from '../../src/services/adminService';
 import type { Notice } from '../../src/services/reminders';
 
@@ -104,6 +105,17 @@ describe('dados da família', () => {
     expect(f.current.schedules.map((s) => s.subject)).toEqual(['Música']);
     act(() => f.current.deleteScheduleItem(f.current.schedules[0].id));
     expect(f.current.schedules).toEqual([]);
+  });
+});
+
+describe('backup completo', () => {
+  it('tudo o que a família tem volta igual em outro aparelho', () => {
+    const original = pickFamilyData(family(true).current);
+    expect(Object.values(original).every((list) => list.length > 0)).toBe(true);
+    localStorage.clear();
+    const other = family();
+    restoreBackup(readBackup(toBackupText(original)), other.current.storagePrefix);
+    expect(pickFamilyData(family().current)).toEqual(original);
   });
 });
 

@@ -239,6 +239,18 @@ diario-escolar/
 
 ---
 
+## ✅ Testes e segurança
+
+```bash
+npm test                  # regras, dados da família e banco (Postgres em memória)
+npm run test:cobertura    # o mesmo, com relatório de cobertura
+npm run test:telas        # fluxos principais no navegador, em celular e computador
+```
+
+Todo PR passa pelos workflows `testes` e `seguranca`. As regras do negócio ficam em `docs/regras-de-negocio.md`.
+
+---
+
 ## 📱 Aplicativo Android
 
 O aplicativo usa o mesmo código da versão web, empacotado com o Capacitor. É preciso ter o Android SDK 36 e o Java 21.
@@ -256,7 +268,8 @@ Os avisos são agendados no próprio celular para os próximos 30 dias e renovad
 
 ## 🔒 Segurança & Privacidade
 
-- **Client-Side First:** Todos os dados inseridos são armazenados no `localStorage` do navegador do usuário.
+- **Dados no aparelho:** ficam no armazenamento do navegador ou do aplicativo, sem criptografia própria. Quem usa o aparelho desbloqueado consegue vê-los.
+- **Senha:** guardada como código de mão única. Ainda não há recuperação de senha.
 - **Auditoria Transparente:** Painel administrativo com trilha de auditoria dos eventos (quem executou, quando e qual módulo).
 - **Sem Lock-in:** O usuário é dono de 100% de seus dados e pode extrair a totalidade das tabelas e imagens a qualquer momento.
 

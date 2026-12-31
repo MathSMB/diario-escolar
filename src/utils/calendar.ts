@@ -1,7 +1,7 @@
 import { parseDate, todayIso } from './date';
 
 const toStamp = (date: Date): string =>
-  `${todayIso(date).replaceAll('-', '')}T${date.toTimeString().slice(0, 8).replaceAll(':', '')}`;
+  `${todayIso(date).replace(/-/g, '')}T${date.toTimeString().slice(0, 8).replace(/:/g, '')}`;
 
 /**
  * Generates a Google Calendar event creation URL for medications or medical appointments

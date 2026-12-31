@@ -9,6 +9,7 @@ const config = {
   testRunner: 'vitest',
   plugins: [fileURLToPath(import.meta.resolve('@stryker-mutator/vitest-runner'))],
   coverageAnalysis: 'perTest',
+  ignoreStatic: true, // constantes de módulo: 10% dos mutantes e 68% do tempo
   reporters: ['clear-text', 'progress'],
   thresholds: { high: 80, low: 60, break: 60 },
 };
