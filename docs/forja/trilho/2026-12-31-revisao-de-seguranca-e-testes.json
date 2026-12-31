@@ -15,11 +15,11 @@
     "codigo",
     "pr"
   ],
-  "etapas": {},
-  "pedido": {
-    "etapa": "spec",
-    "em": "2026-12-31T01:39:46.505Z",
-    "arquivo": "openspec/changes/reforca-seguranca-e-testes",
-    "marca": "7ced7d375e60885a"
+  "etapas": {
+    "spec": {
+      "em": "2026-12-31T01:46:07.676Z",
+      "arquivo": "openspec/changes/reforca-seguranca-e-testes",
+      "palavras": "Aprovo o plano"
+    }
   }
 }
