@@ -1,0 +1,25 @@
+{
+  "id": "2026-12-31-lembrete-mensal-para-completar-o-sos",
+  "titulo": "Lembrete mensal para completar o SOS",
+  "porque": "aviso novo ligado por padrao, sem tecnologia nova nem mudanca em quem ve os dados",
+  "risco": "medio",
+  "tela": false,
+  "novo": false,
+  "temVisual": false,
+  "estado": "aberto",
+  "em": "2026-12-31T18:12:04.096Z",
+  "base": "6493c0dd35a57f2c455eb1a693af2d990f1ed24b",
+  "inicio": 0,
+  "caminho": [
+    "spec",
+    "codigo",
+    "pr"
+  ],
+  "etapas": {},
+  "pedido": {
+    "etapa": "spec",
+    "em": "2026-12-31T18:12:36.265Z",
+    "arquivo": "openspec/changes/lembra-de-completar-sos",
+    "marca": "b81df9cad962c882"
+  }
+}
