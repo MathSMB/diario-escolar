@@ -1,0 +1,147 @@
+# Robô de merge: acorda quando o quality-gate termina e decide o merge pelo risco.
+# É um script, sem IA: para a mesma situação, responde sempre igual.
+#
+# O evento workflow_run roda este arquivo como ele está na branch principal.
+# Por isso a lista de risco e o script também vêm da branch principal, e um PR
+# que altera essas regras não muda a decisão sobre ele mesmo.
+#
+# Token: sem configurar nada, o robô usa o GITHUB_TOKEN. Só que um merge feito com ele não dispara
+# outros workflows (por exemplo, a release a cada push na principal). Se o projeto tiver o GitHub App
+# da release (vars.RELEASE_APP_ID + secret RELEASE_APP_KEY) ou o secret RELEASE_TOKEN, o robô usa
+# esse token, e o merge acorda os workflows da principal.
+#
+# Instalado pela skill setup-quality-gate. Arquivo protegido: mudanças passam por revisão humana.
+name: auto-merge
+
+on:
+  # workflow_run roda com permissões de escrita, por isso é um gatilho perigoso. Aqui ele é seguro:
+  # só aceita PR do próprio repositório (não de fork), lê o script e a lista de risco da branch
+  # principal e nunca executa código do PR.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    # demo-pr e deploy-preview (skills gravar-demo e deploy) comparam as telas e podem terminar depois
+    # do gate. Sem eles no projeto, nada muda.
+    workflows: [quality-gate, demo-pr, deploy-preview]
+    types: [completed]
+
+permissions:
+  actions: read # o que ainda está rodando neste commit
+  checks: read # resultado da comparação das telas
+  contents: write
+  pull-requests: write
+
+concurrency: # dois workflows terminando juntos não decidem ao mesmo tempo
+  group: auto-merge-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: >
+      (github.event.workflow_run.conclusion == 'success' || github.event.workflow_run.name != 'quality-gate')
+      && github.event.workflow_run.event == 'pull_request'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      GH_REPO: ${{ github.repository }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      PRINCIPAL: ${{ github.event.repository.default_branch }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0 ; branch principal: lista de risco e script vêm daqui
+        with:
+          persist-credentials: false # o token não fica salvo no git do runner
+
+      - name: Token do GitHub App (se o projeto tiver)
+        id: app
+        if: ${{ vars.RELEASE_APP_ID != '' }}
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write # labels de risco
+
+      - name: Decidir e fazer o merge
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || secrets.RELEASE_TOKEN || github.token }}
+          TOKEN_LEITURA: ${{ github.token }} # o App da release não tem Actions nem Checks
+        run: |
+          set -euo pipefail
+
+          # Só PR que aponta para a principal. O gate roda também em PR em cima de outro PR, mas esse não é do robô.
+          PR=$(gh pr list --head "$BRANCH" --base "$PRINCIPAL" --state open --json number --jq '.[0].number // empty')
+          if [ -z "$PR" ]; then echo "Nenhum PR aberto de $BRANCH para $PRINCIPAL."; exit 0; fi
+
+          INFO=$(gh pr view "$PR" --json isDraft,labels,headRefOid,additions,deletions)
+
+          if [ "$(jq -r .isDraft <<< "$INFO")" = "true" ]; then
+            echo "PR #$PR é rascunho."; exit 0
+          fi
+          if jq -e '.labels[] | select(.name == "precisa-humano")' <<< "$INFO" > /dev/null; then
+            echo "PR #$PR tem a label precisa-humano."; exit 0
+          fi
+          # O gate verde precisa ser do último commit do PR
+          if [ "$(jq -r .headRefOid <<< "$INFO")" != "$SHA" ]; then
+            echo "O gate rodou num commit antigo do PR #$PR."; exit 0
+          fi
+
+          # Todos os workflows deste commit, do mais novo para o mais velho; vale o último de cada um.
+          RODADAS=$(GH_TOKEN="$TOKEN_LEITURA" gh api "repos/$GH_REPO/actions/runs?head_sha=$SHA&event=pull_request&per_page=100")
+          ultimo() { jq -r --arg n "$1" --arg c "$2" '[.workflow_runs[] | select(.name == $n)] | sort_by(.run_number) | last | .[$c] // empty' <<< "$RODADAS"; }
+          if [ "$(ultimo quality-gate conclusion)" != "success" ]; then
+            echo "O gate do PR #$PR ainda não está verde."; exit 0
+          fi
+          for w in demo-pr deploy-preview; do
+            S=$(ultimo "$w" status)
+            if [ -n "$S" ] && [ "$S" != "completed" ]; then
+              echo "Esperando o $w do PR #$PR terminar: ele acorda este robô de novo."; exit 0
+            fi
+          done
+          TELAS=$(GH_TOKEN="$TOKEN_LEITURA" gh api "repos/$GH_REPO/commits/$SHA/check-runs?per_page=100&filter=latest" --paginate \
+                    --jq '.check_runs[] | select(.name | endswith("comparar-telas")) | .conclusion // "rodando"')
+          if grep -qvE '^(success|skipped)?$' <<< "$TELAS"; then
+            echo "A comparação das telas do PR #$PR está vermelha. Veja o comentário da demo."; exit 0
+          fi
+
+          LINHAS=$(jq '.additions + .deletions' <<< "$INFO")
+          ARQUIVOS=$(gh api "repos/$GH_REPO/pulls/$PR/files" --paginate --jq '.[] | "\(.status)\t\(.filename)"')
+          NIVEL=$(QG_RISK_DEBUG=1 node quality/risk.mjs "$LINHAS" <<< "$ARQUIVOS")
+          echo "PR #$PR: risco $NIVEL ($LINHAS linhas)."
+
+          # "precisaHumano" no risk-paths.json: componente novo do design system, referência das telas.
+          # Vale mesmo em risco baixo ou médio. A label fica, e daqui em diante o merge é da pessoa.
+          PEDE=$(node quality/risk.mjs --humano <<< "$ARQUIVOS")
+          if [ -n "$PEDE" ]; then
+            # shellcheck disable=SC2016 # os acentos graves são de markdown, não de comando
+            LISTA=$(head -n 20 <<< "$PEDE" | sed 's/`//g; s/.*/- `&`/')
+            gh pr edit "$PR" --add-label precisa-humano
+            gh pr comment "$PR" --body "**Precisa do seu olho.** O gate passou, mas o PR cria componente no design system ou muda a referência das telas. Veja se faz sentido e faça o merge você mesmo.
+
+          $LISTA"
+            exit 0
+          fi
+
+          # mergeSempreHumano (quality/gate.config.json da principal): o robô só avisa, e todo merge é seu.
+          SEMPRE_HUMANO=$(jq -r '.mergeSempreHumano == true' quality/gate.config.json)
+
+          if [ "$NIVEL" = "alto" ] || [ "$SEMPRE_HUMANO" = "true" ]; then
+            [ "$NIVEL" = "baixo" ] || gh pr edit "$PR" --add-label "risco-$NIVEL"
+            if [ "$NIVEL" = "alto" ]; then
+              TEXTO="**Alto risco: aguardando revisão humana.** O gate passou, mas este PR mexe em área sensível. Revise e faça o merge você mesmo."
+            else
+              TEXTO="**Gate verde: o merge é seu.** Risco $NIVEL. O projeto está com \`mergeSempreHumano\` ligado."
+            fi
+            MARCA="<!-- quality-gate:alto-risco -->"
+            if ! gh pr view "$PR" --json comments --jq '.comments[].body' | grep -F "$MARCA" > /dev/null; then
+              gh pr comment "$PR" --body "$MARCA
+          $TEXTO"
+            fi
+            exit 0
+          fi
+
+          if [ "$NIVEL" = "medio" ]; then
+            gh pr edit "$PR" --add-label risco-medio
+          fi
+
+          gh pr merge "$PR" --squash --delete-branch --match-head-commit "$SHA"
+          echo "PR #$PR mergeado (risco $NIVEL)."
